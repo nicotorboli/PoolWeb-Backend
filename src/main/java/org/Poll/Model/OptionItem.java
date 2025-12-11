@@ -1,13 +1,26 @@
 package org.Poll.Model;
 
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Data
+@NoArgsConstructor
 public class OptionItem {
 
-    public int opcionGanadora;
-    public int id;
-    public String cuerpo;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    public OptionItem(int id){
+    private String cuerpo;
+    private String materialAdicional;
 
-    }
+    @Column(columnDefinition = "TEXT")
+    private String accionGanadora;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "poll_id")
+    private Poll poll;
+    private Integer votosTotales = 0;
 }
