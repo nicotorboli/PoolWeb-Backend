@@ -14,13 +14,26 @@ public class OptionItem {
     private Long id;
 
     private String cuerpo;
+    @Column(name = "material_adicional")
     private String materialAdicional;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(name = "accion_ganadora", columnDefinition = "TEXT")
     private String accionGanadora;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "poll_id")
-    private Poll poll;
+    @Column(name = "votos_totales")
     private Integer votosTotales = 0;
+
+    public OptionItem(String cuerpo,String materialAdicional,String accionGanadora){
+        this.cuerpo = cuerpo;
+        this.materialAdicional = materialAdicional;
+        this.accionGanadora = accionGanadora;
+    }
+
+    public void updateBody(String newBody) {
+        this.cuerpo=newBody;
+    }
+
+    public void sumVote() {
+        this.votosTotales +=1 ;
+    }
 }

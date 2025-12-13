@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 @Entity
 @Data
@@ -18,7 +21,21 @@ public class Poll {
     private String title;
     private Boolean isActive;
 
-    @OneToMany(mappedBy = "poll", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<OptionItem> options;
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "poll_id")
+    private List<OptionItem> options = new ArrayList<>();
 
+    public Poll(String title,List<OptionItem> options) {
+        this.title = title;
+        this.options = options;
+        this.isActive = true;
+    }
+
+    public void add(OptionItem op1) {
+        options.add(op1);
+    }
+
+    public Optional<OptionItem> getOptionMoreVoted() {
+        return this.options.stream().max(Comparator.comparing(op -> op.getVotosTotales()));
+    }
 }
