@@ -3,6 +3,7 @@ package org.Poll.Model;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.http.ResponseEntity;
 
 @Entity
 @Data
@@ -36,4 +37,6 @@ public class OptionItem {
     public void sumVote() {
         this.votosTotales +=1 ;
     }
+
+
 }
