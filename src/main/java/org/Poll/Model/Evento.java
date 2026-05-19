@@ -48,8 +48,12 @@ public class Evento {
     }
 
     public boolean votacionCerrada() {
-        if (!activo) return true;
-        if (fechaCierre == null) return false;
+        if (!activo) {
+            return true;
+        }
+        if (fechaCierre == null) {
+            return false;
+        }
         return LocalDateTime.now().isAfter(fechaCierre);
     }
 
