@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: pollbackend
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pollbackend-db
+          property: connectionString
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: pollbackend-db
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: pollbackend-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false  # configurar manualmente en el dashboard
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false  # configurar manualmente en el dashboard
+      - key: FRONTEND_URL
+        sync: false  # ej: https://pollbackend.vercel.app
+      - key: REDIS_EXCLUDE
+        value: org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+
+databases:
+  - name: pollbackend-db
+    plan: free
+    region: oregon
+    databaseName: pollbackend
+    user: pollbackend
