@@ -21,11 +21,22 @@ public class Poll {
     private String title;
     private Boolean isActive;
 
+    @ManyToOne
+    @JoinColumn(name = "evento_id")
+    private Evento evento;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "poll_id")
     private List<OptionItem> options = new ArrayList<>();
 
-    public Poll(String title,List<OptionItem> options) {
+    public Poll(String title, Evento evento, List<OptionItem> options) {
+        this.title = title;
+        this.evento = evento;
+        this.options = options;
+        this.isActive = true;
+    }
+
+    public Poll(String title, List<OptionItem> options) {
         this.title = title;
         this.options = options;
         this.isActive = true;
