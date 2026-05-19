@@ -2,12 +2,16 @@ package org.Poll.Services;
 
 import org.Poll.Model.AdminUsuario;
 import org.Poll.Model.Evento;
+import org.Poll.Model.OptionItem;
+import org.Poll.Model.Poll;
 import org.Poll.Persistence.AdminUsuarioRepository;
 import org.Poll.Persistence.EventoRepository;
+import org.Poll.Persistence.PollRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -19,10 +23,14 @@ public class EventoService {
 
     private final EventoRepository eventoRepository;
     private final AdminUsuarioRepository adminRepository;
+    private final PollRepository pollRepository;
 
-    public EventoService(EventoRepository eventoRepository, AdminUsuarioRepository adminRepository) {
+    public EventoService(EventoRepository eventoRepository,
+                         AdminUsuarioRepository adminRepository,
+                         PollRepository pollRepository) {
         this.eventoRepository = eventoRepository;
         this.adminRepository = adminRepository;
+        this.pollRepository = pollRepository;
     }
 
     public Evento crear(String nombre, LocalDateTime fechaCierre, Long adminId) {
@@ -35,6 +43,19 @@ public class EventoService {
 
         Evento evento = new Evento(nombre, fechaCierre, admin);
         return eventoRepository.save(evento);
+    }
+
+    public Poll agregarCategoria(Long eventoId, String titulo, List<OptionItem> opciones, Long adminId) {
+        Evento evento = getEventoOrThrow(eventoId);
+        validarAdmin(evento, adminId);
+
+        if (evento.votacionCerrada()) {
+            throw new IllegalStateException("No se pueden agregar categorías a un evento cerrado.");
+        }
+
+        Poll poll = new Poll(titulo, evento, new ArrayList<>(opciones));
+        evento.getCategorias().add(poll);
+        return pollRepository.save(poll);
     }
 
     public void agregarCoAdmin(Long eventoId, String emailCoAdmin, Long adminId) {
@@ -67,6 +88,23 @@ public class EventoService {
         return eventoRepository.findByAdminId(adminId);
     }
 
+    @Transactional(readOnly = true)
+    public List<Poll> listarCategorias(Long eventoId) {
+        getEventoOrThrow(eventoId);
+        return pollRepository.findByEventoIdWithOptions(eventoId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Slide> getPresentacion(Long eventoId) {
+        Evento evento = getEventoOrThrow(eventoId);
+        if (!evento.votacionCerrada()) {
+            throw new IllegalStateException("La presentación solo está disponible una vez cerrada la votación.");
+        }
+        return pollRepository.findByEventoIdWithOptions(eventoId).stream()
+                .map(p -> new Slide(p.getId(), p.getTitle(), p.getOptionMoreVoted().orElse(null)))
+                .toList();
+    }
+
     private Evento getEventoOrThrow(Long eventoId) {
         return eventoRepository.findById(eventoId)
                 .orElseThrow(() -> new NoSuchElementException("Evento con ID " + eventoId + " no encontrado."));
@@ -79,4 +117,6 @@ public class EventoService {
             throw new IllegalStateException("No tenés permiso para modificar este evento.");
         }
     }
+
+    public record Slide(Long pollId, String titulo, OptionItem ganador) { }
 }

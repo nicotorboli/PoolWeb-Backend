@@ -20,6 +20,6 @@ public interface PollRepository extends JpaRepository<Poll, Long> {
     @Query("SELECT p FROM Poll p JOIN p.options o WHERE o.id = :opcionId")
     Optional<Poll> findByOpcionId(Long opcionId);
 
-    @Query("SELECT p FROM Poll p LEFT JOIN FETCH p.options WHERE p.evento.id = :eventoId")
+    @Query("SELECT p FROM Poll p LEFT JOIN FETCH p.options WHERE p.evento.id = :eventoId ORDER BY p.id")
     List<Poll> findByEventoIdWithOptions(Long eventoId);
 }

@@ -1,6 +1,10 @@
 package org.Poll.Controller;
 
+import org.Poll.Dto.OptionItemRequest;
+import org.Poll.Dto.PollResponse;
+import org.Poll.Dto.SlideResponse;
 import org.Poll.Model.Evento;
+import org.Poll.Model.OptionItem;
 import org.Poll.Security.SecurityUtils;
 import org.Poll.Services.EventoService;
 import org.springframework.http.HttpStatus;
@@ -46,6 +50,33 @@ public class EventoController {
         eventoService.agregarCoAdmin(eventoId, request.email(), adminId);
     }
 
-    public record CrearEventoRequest(String nombre, LocalDateTime fechaCierre) {}
-    public record CoAdminRequest(String email) {}
+    @PostMapping("/{eventoId}/categorias")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PollResponse agregarCategoria(@PathVariable Long eventoId,
+                                         @RequestBody CategoriaRequest request) {
+        Long adminId = SecurityUtils.getAdminId();
+        List<OptionItem> opciones = request.opciones().stream()
+                .map(OptionItemRequest::aModelo)
+                .toList();
+        return PollResponse.desdeModelo(
+                eventoService.agregarCategoria(eventoId, request.titulo(), opciones, adminId));
+    }
+
+    @GetMapping("/{eventoId}/categorias")
+    public List<PollResponse> listarCategorias(@PathVariable Long eventoId) {
+        return eventoService.listarCategorias(eventoId).stream()
+                .map(PollResponse::desdeModelo)
+                .toList();
+    }
+
+    @GetMapping("/{eventoId}/presentacion")
+    public List<SlideResponse> presentacion(@PathVariable Long eventoId) {
+        return eventoService.getPresentacion(eventoId).stream()
+                .map(SlideResponse::desdeSlide)
+                .toList();
+    }
+
+    public record CrearEventoRequest(String nombre, LocalDateTime fechaCierre) { }
+    public record CoAdminRequest(String email) { }
+    public record CategoriaRequest(String titulo, List<OptionItemRequest> opciones) { }
 }

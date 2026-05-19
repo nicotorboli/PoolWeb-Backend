@@ -32,9 +32,10 @@ public class SecurityConfig {
                 // Votación pública
                 .requestMatchers(HttpMethod.POST, "/eventos/*/votar").permitAll()
                 .requestMatchers(HttpMethod.GET, "/eventos/*/votar/estado").permitAll()
-                // Ver polls y resultados es público
+                // Ver categorías, presentación y polls es público
                 .requestMatchers(HttpMethod.GET, "/poll/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/eventos/*/categorias").permitAll()
+                .requestMatchers(HttpMethod.GET, "/eventos/*/presentacion").permitAll()
                 // Todo lo demás requiere JWT
                 .anyRequest().authenticated()
             )
