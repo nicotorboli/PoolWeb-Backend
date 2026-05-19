@@ -49,7 +49,7 @@ public class VotacionService {
             Poll poll = pollRepository.findByOpcionId(opcionId)
                     .orElseThrow(() -> new NoSuchElementException("Opción con ID " + opcionId + " no encontrada."));
 
-            if (votoRepository.existsByVotanteIdAndOpcionPollId(votante.getId(), poll.getId())) {
+            if (votoRepository.existsByVotanteIdAndPollId(votante.getId(), poll.getId())) {
                 throw new IllegalStateException("Ya votaste en la categoría: " + poll.getTitle());
             }
 
@@ -66,7 +66,7 @@ public class VotacionService {
     @Transactional(readOnly = true)
     public boolean yaVotoEnCategoria(String identificador, Long eventoId, Long pollId) {
         return votanteRepository.findByIdentificadorAndEventoId(identificador, eventoId)
-                .map(v -> votoRepository.existsByVotanteIdAndOpcionPollId(v.getId(), pollId))
+                .map(v -> votoRepository.existsByVotanteIdAndPollId(v.getId(), pollId))
                 .orElse(false);
     }
 }
