@@ -3,8 +3,6 @@ package org.Poll.Model;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.http.ResponseEntity;
-
 @Entity
 @Data
 @NoArgsConstructor

@@ -36,6 +36,6 @@ public class Poll {
     }
 
     public Optional<OptionItem> getOptionMoreVoted() {
-        return this.options.stream().max(Comparator.comparing(op -> op.getVotosTotales()));
+        return this.options.stream().max(Comparator.comparing(OptionItem::getVotosTotales));
     }
 }
