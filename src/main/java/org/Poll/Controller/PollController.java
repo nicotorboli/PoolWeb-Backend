@@ -1,32 +1,53 @@
 package org.Poll.Controller;
 
-
-import org.Poll.Dto.OptionItemRequest;
 import org.Poll.Dto.OptionItemResponse;
 import org.Poll.Dto.PollCreationRequest;
-import org.Poll.Model.Poll;
+import org.Poll.Dto.PollResponse;
+import org.Poll.Model.OptionItem;
 import org.Poll.Services.PollService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/poll")
 public class PollController {
 
-    @Autowired
-    private PollService pollService;
+    private final PollService pollService;
+
+    public PollController(PollService pollService) {
+        this.pollService = pollService;
+    }
 
     @PostMapping
-    public void createPoll(@RequestBody PollCreationRequest request){
+    @ResponseStatus(HttpStatus.CREATED)
+    public void createPoll(@RequestBody PollCreationRequest request) {
         pollService.createPoll(request.aModelo());
     }
 
-    // tal vez convenga hacer un OptionItemDTO que tenga ambos mensajes
-    @GetMapping("/{id}/results")
-    public ResponseEntity<OptionItemResponse>  getResult(@PathVariable Long id){
-        return pollService.getOptionMoreVoted(id).map(OptionItemResponse::desdeModelo).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.status(HttpStatus.NO_CONTENT).build());
+    @GetMapping
+    public List<PollResponse> listarTodas() {
+        return pollService.listarTodas().stream()
+                .map(PollResponse::desdeModelo)
+                .toList();
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<PollResponse> getPoll(@PathVariable Long id) {
+        return pollService.recuperar(id)
+                .map(PollResponse::desdeModelo)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{id}/results")
+    public ResponseEntity<OptionItemResponse> getResult(@PathVariable Long id) {
+        OptionItem opcion = pollService.getOptionMoreVoted(id);
+        if (opcion == null) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(OptionItemResponse.desdeModelo(opcion));
+    }
 }
