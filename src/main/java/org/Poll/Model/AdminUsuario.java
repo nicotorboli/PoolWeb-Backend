@@ -32,6 +32,12 @@ public class AdminUsuario {
         this.nombre = nombre;
     }
 
+    public AdminUsuario(String email, String nombre, String googleId) {
+        this.email = email;
+        this.nombre = nombre;
+        this.googleId = googleId;
+    }
+
     public boolean esPro() {
         return plan == Plan.PRO;
     }

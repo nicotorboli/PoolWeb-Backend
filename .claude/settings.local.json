@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)",
+      "Bash(git commit -m 'feat: agregar modelo de Evento, Votante, Voto y sistema de planes FREE/PRO *)",
+      "Bash(git commit -m 'feat: Spring Security con Google OAuth2 y JWT *)"
+    ]
+  }
+}

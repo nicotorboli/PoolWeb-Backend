@@ -1,0 +1,20 @@
+# Copiar este archivo a application-local.properties y completar los valores
+
+# Postgres
+spring.datasource.url=jdbc:postgresql://localhost:5432/pollWeb
+spring.datasource.username=postgres
+spring.datasource.password=root
+
+# Redis
+spring.data.redis.host=localhost
+spring.data.redis.port=6379
+
+# JWT — usar un secreto aleatorio de al menos 32 caracteres
+jwt.secret=reemplaza-con-un-secreto-largo-y-seguro-aqui
+
+# Google OAuth2
+# Crear credenciales en: https://console.cloud.google.com/apis/credentials
+# Tipo: "ID de cliente OAuth 2.0" → Aplicación web
+# URI de redireccionamiento autorizado: http://localhost:8080/login/oauth2/code/google
+spring.security.oauth2.client.registration.google.client-id=TU_GOOGLE_CLIENT_ID
+spring.security.oauth2.client.registration.google.client-secret=TU_GOOGLE_CLIENT_SECRET

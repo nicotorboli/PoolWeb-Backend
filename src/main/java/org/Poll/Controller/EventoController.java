@@ -1,6 +1,7 @@
 package org.Poll.Controller;
 
 import org.Poll.Model.Evento;
+import org.Poll.Security.SecurityUtils;
 import org.Poll.Services.EventoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -21,26 +22,30 @@ public class EventoController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Evento crear(@RequestBody CrearEventoRequest request) {
-        return eventoService.crear(request.nombre(), request.fechaCierre(), request.adminId());
+        Long adminId = SecurityUtils.getAdminId();
+        return eventoService.crear(request.nombre(), request.fechaCierre(), adminId);
     }
 
-    @GetMapping("/admin/{adminId}")
-    public List<Evento> listarDeAdmin(@PathVariable Long adminId) {
+    @GetMapping("/mis-eventos")
+    public List<Evento> misEventos() {
+        Long adminId = SecurityUtils.getAdminId();
         return eventoService.listarDeAdmin(adminId);
     }
 
     @PostMapping("/{eventoId}/cerrar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void cerrar(@PathVariable Long eventoId, @RequestParam Long adminId) {
+    public void cerrar(@PathVariable Long eventoId) {
+        Long adminId = SecurityUtils.getAdminId();
         eventoService.cerrarVotacion(eventoId, adminId);
     }
 
     @PostMapping("/{eventoId}/co-admins")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void agregarCoAdmin(@PathVariable Long eventoId, @RequestBody CoAdminRequest request) {
-        eventoService.agregarCoAdmin(eventoId, request.email(), request.adminId());
+        Long adminId = SecurityUtils.getAdminId();
+        eventoService.agregarCoAdmin(eventoId, request.email(), adminId);
     }
 
-    public record CrearEventoRequest(String nombre, LocalDateTime fechaCierre, Long adminId) {}
-    public record CoAdminRequest(String email, Long adminId) {}
+    public record CrearEventoRequest(String nombre, LocalDateTime fechaCierre) {}
+    public record CoAdminRequest(String email) {}
 }
