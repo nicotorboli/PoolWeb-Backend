@@ -10,7 +10,7 @@ import java.util.List;
 @Repository
 public interface EventoRepository extends JpaRepository<Evento, Long> {
 
-    @Query("SELECT e FROM Evento e WHERE e.admin.id = :adminId OR :adminId IN (SELECT a.id FROM e.coAdmins a)")
+    @Query("SELECT DISTINCT e FROM Evento e LEFT JOIN e.coAdmins a WHERE e.admin.id = :adminId OR a.id = :adminId")
     List<Evento> findByAdminId(Long adminId);
 
     long countByAdminIdAndActivoTrue(Long adminId);
