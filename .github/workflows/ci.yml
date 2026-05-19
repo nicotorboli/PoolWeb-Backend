@@ -53,16 +53,16 @@ jobs:
 
       - name: Write local properties
         run: |
-          cat > src/main/resources/application-local.properties << 'EOF'
-spring.datasource.url=jdbc:postgresql://localhost:5432/pollWeb
-spring.datasource.username=postgres
-spring.datasource.password=root
-spring.data.redis.host=localhost
-spring.data.redis.port=6379
-jwt.secret=ci-secret-para-tests-minimo-32-caracteres-ok
-spring.security.oauth2.client.registration.google.client-id=dummy
-spring.security.oauth2.client.registration.google.client-secret=dummy
-EOF
+          {
+            echo 'spring.datasource.url=jdbc:postgresql://localhost:5432/pollWeb'
+            echo 'spring.datasource.username=postgres'
+            echo 'spring.datasource.password=root'
+            echo 'spring.data.redis.host=localhost'
+            echo 'spring.data.redis.port=6379'
+            echo 'jwt.secret=ci-secret-para-tests-minimo-32-caracteres-ok'
+            echo 'spring.security.oauth2.client.registration.google.client-id=dummy'
+            echo 'spring.security.oauth2.client.registration.google.client-secret=dummy'
+          } > src/main/resources/application-local.properties
 
       - name: Build and test
         run: ./gradlew build
