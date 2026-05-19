@@ -1,0 +1,68 @@
+import { auth, API_URL } from "./auth";
+import type {
+  Admin,
+  CategoriaRequest,
+  CrearEventoRequest,
+  Evento,
+  Poll,
+  Slide,
+  VotarRequest,
+} from "./types";
+
+class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("Content-Type", "application/json");
+  const token = auth.getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+
+  if (res.status === 401) {
+    auth.clear();
+    throw new ApiError(401, "No autenticado");
+  }
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({ mensaje: res.statusText }));
+    throw new ApiError(res.status, body.mensaje || `Error ${res.status}`);
+  }
+
+  if (res.status === 204) return undefined as T;
+  return res.json();
+}
+
+export const api = {
+  // Admin
+  me: () => request<Admin>("/admin/me"),
+
+  // Eventos (admin)
+  crearEvento: (data: CrearEventoRequest) =>
+    request<Evento>("/eventos", { method: "POST", body: JSON.stringify(data) }),
+  misEventos: () => request<Evento[]>("/eventos/mis-eventos"),
+  cerrarEvento: (eventoId: number) =>
+    request<void>(`/eventos/${eventoId}/cerrar`, { method: "POST" }),
+  agregarCategoria: (eventoId: number, data: CategoriaRequest) =>
+    request<Poll>(`/eventos/${eventoId}/categorias`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  // Públicos
+  listarCategorias: (eventoId: number) =>
+    request<Poll[]>(`/eventos/${eventoId}/categorias`),
+  votar: (eventoId: number, data: VotarRequest) =>
+    request<void>(`/eventos/${eventoId}/votar`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  presentacion: (eventoId: number) =>
+    request<Slide[]>(`/eventos/${eventoId}/presentacion`),
+};
+
+export { ApiError };

@@ -15,7 +15,16 @@
       "Bash(curl -s \"https://api.github.com/repos/nicotorboli/PoolWeb-Backend/actions/runs?per_page=5\")",
       "Bash(curl -sL \"https://api.github.com/repos/nicotorboli/PoolWeb-Backend/actions/runs?per_page=3\" -o /tmp/runs.json)",
       "Read(//tmp/**)",
-      "Bash(curl -sL \"https://api.github.com/repos/nicotorboli/PollBackend\" -o /tmp/repo.json)"
+      "Bash(curl -sL \"https://api.github.com/repos/nicotorboli/PollBackend\" -o /tmp/repo.json)",
+      "Bash(npm --version)",
+      "Bash(npx --yes create-next-app@latest frontend --typescript --tailwind --eslint --app --src-dir --import-alias \"@/*\" --use-npm --no-turbopack)",
+      "Bash(npx --yes shadcn@latest init --yes --base-color slate)",
+      "Bash(npx --yes shadcn@latest init --yes)",
+      "Bash(npx --yes shadcn@latest init --yes --defaults)",
+      "Bash(npx --yes shadcn@latest add card input label dialog form select textarea sonner --yes)",
+      "Bash(xargs grep -l \"params: Promise\")",
+      "Bash(xargs grep -l \"DialogTrigger\\\\|Trigger.Props\")",
+      "Bash(npm run *)"
     ]
   }
 }
