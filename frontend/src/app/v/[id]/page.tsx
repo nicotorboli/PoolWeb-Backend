@@ -2,7 +2,9 @@
 
 import { use, useEffect, useState } from "react";
 import { Check, Trophy } from "lucide-react";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { mensajeAmigable } from "@/lib/errors";
 import type { EventoPublic, Evento, PollPublic } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +47,7 @@ export default function VotarPage({
         const cats = await api.listarCategorias(ev.id);
         setCategorias(cats);
       })
-      .catch((e: Error) => setError(e.message))
+      .catch((e) => setError(mensajeAmigable(e)))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -56,7 +58,7 @@ export default function VotarPage({
   async function enviarVotos() {
     if (!evento) return;
     if (!identificador.trim()) {
-      alert("Ingresá tu mail o documento para identificarte.");
+      toast.warning("Ingresá tu mail o documento para identificarte.");
       return;
     }
     const opcionIds = Object.values(seleccion);
@@ -66,7 +68,7 @@ export default function VotarPage({
       await api.votar(evento.id, { identificador: identificador.trim(), opcionIds });
       setEnviado(true);
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(mensajeAmigable(e));
     } finally {
       setEnviando(false);
     }

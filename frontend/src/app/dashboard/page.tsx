@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Calendar, LogOut, Plus, Sparkles, Trophy } from "lucide-react";
 import { api } from "@/lib/api";
 import { auth, googleLoginUrl } from "@/lib/auth";
+import { mensajeAmigable } from "@/lib/errors";
 import type { Admin, Evento } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 
@@ -26,7 +27,7 @@ export default function DashboardPage() {
         setAdmin(a);
         setEventos(evs);
       })
-      .catch((e: Error) => setError(e.message))
+      .catch((e) => setError(mensajeAmigable(e)))
       .finally(() => setLoading(false));
   }, [router]);
 

@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { api } from "@/lib/api";
+import { mensajeAmigable } from "@/lib/errors";
 import type { EventoPublic, Slide } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 
@@ -29,7 +30,7 @@ export default function PresentacionPage({
     resolverEventoId(id)
       .then((eventoId) => api.presentacion(eventoId))
       .then(setSlides)
-      .catch((e: Error) => setError(e.message))
+      .catch((e) => setError(mensajeAmigable(e)))
       .finally(() => setLoading(false));
   }, [id]);
 

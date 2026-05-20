@@ -14,7 +14,9 @@ import {
   Trophy,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { mensajeAmigable } from "@/lib/errors";
 import type { Evento, Poll } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,12 +79,13 @@ export default function EventoDetailPage({
         titulo,
         opciones: opciones.filter((o) => o.cuerpo.trim() !== ""),
       });
+      toast.success("Categoría agregada");
       setDialogOpen(false);
       setTitulo("");
       setOpciones([{ ...OPCION_VACIA }, { ...OPCION_VACIA }]);
       recargar();
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(mensajeAmigable(e));
     } finally {
       setSavingCat(false);
     }
@@ -92,9 +95,10 @@ export default function EventoDetailPage({
     if (!confirm("¿Cerrar la votación? No se podrá deshacer.")) return;
     try {
       await api.cerrarEvento(eventoId);
+      toast.success("Votación cerrada");
       recargar();
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(mensajeAmigable(e));
     }
   }
 

@@ -1,4 +1,5 @@
 import { auth, API_URL } from "./auth";
+import { ApiError } from "./errors";
 import type {
   Admin,
   CategoriaRequest,
@@ -11,32 +12,39 @@ import type {
   VotarRequest,
 } from "./types";
 
-class ApiError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-  }
-}
-
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/json");
   const token = auth.getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch {
+    // Error de red, CORS, DNS — no exponemos detalles
+    throw new ApiError(0, "Network error", "No te podemos conectar al servidor.");
+  }
 
   if (res.status === 401) {
     auth.clear();
-    throw new ApiError(401, "No autenticado");
+    throw new ApiError(401, "Unauthorized");
   }
 
   if (!res.ok) {
-    const body = await res.json().catch(() => ({ mensaje: res.statusText }));
-    throw new ApiError(res.status, body.mensaje || `Error ${res.status}`);
+    const body = await res.json().catch(() => ({}));
+    // El backend devuelve { mensaje: "..." } via GlobalExceptionHandler
+    const backendMsg = typeof body?.mensaje === "string" ? body.mensaje : "";
+    throw new ApiError(res.status, backendMsg || res.statusText, backendMsg);
   }
 
   if (res.status === 204) return undefined as T;
-  return res.json();
+
+  try {
+    return await res.json();
+  } catch {
+    throw new ApiError(res.status, "Invalid JSON response", "Respuesta inválida del servidor.");
+  }
 }
 
 export const api = {
@@ -55,8 +63,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
-
-  // Versión admin (incluye votosTotales, requiere ownership)
   listarCategoriasAdmin: (eventoId: number) =>
     request<Poll[]>(`/eventos/${eventoId}/categorias/admin`),
 

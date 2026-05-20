@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Trophy } from "lucide-react";
 import { api } from "@/lib/api";
+import { mensajeAmigable } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,7 +28,7 @@ export default function NuevoEventoPage() {
       });
       router.push(`/eventos/${ev.id}`);
     } catch (e) {
-      setError((e as Error).message);
+      setError(mensajeAmigable(e));
       setSaving(false);
     }
   }
