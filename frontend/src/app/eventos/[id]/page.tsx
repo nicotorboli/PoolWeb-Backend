@@ -7,6 +7,7 @@ import {
   Calendar,
   Check,
   Copy,
+  Download,
   Lock,
   Plus,
   Presentation,
@@ -17,10 +18,12 @@ import {
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { mensajeAmigable } from "@/lib/errors";
+import { exportarPresentacionAPpt } from "@/lib/pptx";
 import type { Evento, Poll } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SkeletonCategoria } from "@/components/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -102,6 +105,18 @@ export default function EventoDetailPage({
     }
   }
 
+  async function descargarPpt() {
+    if (!evento) return;
+    try {
+      toast.info("Generando presentación…");
+      const slides = await api.presentacion(eventoId);
+      await exportarPresentacionAPpt(evento.nombre, slides);
+      toast.success("Listo, revisá tus descargas");
+    } catch (e) {
+      toast.error(mensajeAmigable(e));
+    }
+  }
+
   function actualizarOpcion(idx: number, field: keyof NuevaOpcion, value: string) {
     setOpciones((prev) => prev.map((o, i) => (i === idx ? { ...o, [field]: value } : o)));
   }
@@ -154,12 +169,18 @@ export default function EventoDetailPage({
               </Button>
             )}
             {evento?.votacionCerrada && (
-              <a href={linkPresentacion} target="_blank" rel="noreferrer">
-                <Button className="gap-2 gold-glow">
-                  <Presentation className="w-4 h-4" />
-                  Abrir presentación
+              <>
+                <Button variant="outline" onClick={descargarPpt} className="gap-2">
+                  <Download className="w-4 h-4" />
+                  Descargar PPT
                 </Button>
-              </a>
+                <a href={linkPresentacion} target="_blank" rel="noreferrer">
+                  <Button className="gap-2 gold-glow">
+                    <Presentation className="w-4 h-4" />
+                    Abrir presentación
+                  </Button>
+                </a>
+              </>
             )}
           </div>
         </header>
@@ -191,7 +212,10 @@ export default function EventoDetailPage({
           </div>
 
           {loading ? (
-            <p className="text-muted-foreground animate-pulse">Cargando…</p>
+            <div className="space-y-3">
+              <SkeletonCategoria />
+              <SkeletonCategoria />
+            </div>
           ) : error ? (
             <div className="text-destructive bg-destructive/10 border border-destructive/20 rounded-lg p-4">
               {error}
@@ -299,24 +323,37 @@ function ShareCard({
 }) {
   const [copied, setCopied] = useState(false);
   function copiar() {
+    if (disabled || !url) return;
     navigator.clipboard.writeText(url);
     setCopied(true);
+    toast.success("Link copiado");
     setTimeout(() => setCopied(false), 1500);
   }
   return (
-    <div className={`p-5 rounded-2xl bg-card border border-border ${disabled ? "opacity-50" : ""}`}>
-      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-        <span className="text-gold">{icon}</span>
-        {label}
+    <button
+      type="button"
+      onClick={copiar}
+      disabled={disabled}
+      className={`group p-5 rounded-2xl bg-card border border-border text-left transition-all w-full
+        ${disabled
+          ? "opacity-50 cursor-not-allowed"
+          : "hover:border-gold/40 hover:-translate-y-0.5 cursor-pointer"
+        }`}
+    >
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span className="text-gold">{icon}</span>
+          {label}
+        </div>
+        {copied ? (
+          <Check className="w-5 h-5 text-green-400" />
+        ) : (
+          <Copy className="w-5 h-5 text-muted-foreground group-hover:text-gold transition-colors" />
+        )}
       </div>
-      <div className="flex gap-2">
-        <Input readOnly value={url} className="text-xs font-mono" onFocus={(e) => e.target.select()} />
-        <Button size="sm" variant="outline" onClick={copiar} disabled={disabled}>
-          {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
-        </Button>
-      </div>
+      <p className="text-xs font-mono text-muted-foreground/70 truncate">{url || "—"}</p>
       {hint && <p className="text-xs text-muted-foreground mt-2">{hint}</p>}
-    </div>
+    </button>
   );
 }
 

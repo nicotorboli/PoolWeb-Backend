@@ -154,3 +154,8 @@
     50%      { background-position: 0% 50%; }
   }
 }
+
+/* Skeleton shimmer (más rápida y direccional que la dorada de los títulos) */
+@keyframes skeleton-shimmer {
+  100% { transform: translateX(100%); }
+}

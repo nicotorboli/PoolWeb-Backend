@@ -9,6 +9,7 @@ import { auth, googleLoginUrl } from "@/lib/auth";
 import { mensajeAmigable } from "@/lib/errors";
 import type { Admin, Evento } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { Skeleton, SkeletonEventoCard } from "@/components/skeleton";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -38,8 +39,19 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <main className="flex-1 flex items-center justify-center">
-        <p className="text-muted-foreground animate-pulse">Cargando…</p>
+      <main className="flex-1 px-6 py-10">
+        <div className="max-w-5xl mx-auto space-y-10">
+          <header className="space-y-2">
+            <Skeleton className="h-4 w-12" />
+            <Skeleton className="h-10 w-48" />
+            <Skeleton className="h-4 w-64" />
+          </header>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <SkeletonEventoCard />
+            <SkeletonEventoCard />
+            <SkeletonEventoCard />
+          </div>
+        </div>
       </main>
     );
   }

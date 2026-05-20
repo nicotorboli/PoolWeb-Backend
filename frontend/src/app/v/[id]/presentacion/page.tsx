@@ -112,13 +112,10 @@ export default function PresentacionPage({
             <p className="text-3xl font-light italic text-muted-foreground">
               Y el ganador es…
             </p>
-            <Button
-              size="lg"
-              onClick={() => setRevelado(true)}
-              className="gold-glow gap-2 text-lg px-8 h-12"
-            >
-              Revelar ganador
-            </Button>
+            <p className="text-sm text-muted-foreground/60">
+              Presioná <kbd className="px-2 py-0.5 rounded bg-muted border border-border font-mono text-xs">espacio</kbd> o
+              el botón de abajo para revelar
+            </p>
           </div>
         ) : slide.ganador ? (
           <div className="py-8 space-y-8 animate-in fade-in zoom-in-95 duration-1000">
