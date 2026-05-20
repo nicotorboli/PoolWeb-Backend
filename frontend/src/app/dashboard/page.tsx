@@ -137,18 +137,24 @@ function EventoCard({ evento }: { evento: Evento }) {
           </span>
         )}
       </div>
-      <h3 className="font-semibold text-lg mb-1 group-hover:text-gold transition-colors">
+      <h3 className="font-semibold text-lg mb-2 group-hover:text-gold transition-colors">
         {evento.nombre}
       </h3>
-      <p className="text-xs text-muted-foreground font-mono">
-        /v/{evento.shortCode}
-      </p>
       {evento.fechaCierre && (
-        <p className="text-xs text-muted-foreground mt-3 flex items-center gap-1.5">
+        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
           <Calendar className="w-3 h-3" />
-          {new Date(evento.fechaCierre).toLocaleDateString()}
+          {evento.votacionCerrada ? "Cerró" : "Cierra"}{" "}
+          {new Date(evento.fechaCierre).toLocaleDateString("es-AR", {
+            day: "2-digit",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
         </p>
       )}
+      <p className="text-[10px] text-muted-foreground/50 font-mono mt-3 truncate">
+        /v/{evento.shortCode}
+      </p>
     </Link>
   );
 }
