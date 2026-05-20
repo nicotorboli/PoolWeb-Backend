@@ -38,6 +38,10 @@ services:
         sync: false  # configurar manualmente en el dashboard
       - key: FRONTEND_URL
         sync: false  # ej: https://pollbackend.vercel.app
+      - key: SENTRY_DSN
+        sync: false  # opcional - obtener desde sentry.io
+      - key: SENTRY_ENVIRONMENT
+        value: production
       - key: REDIS_EXCLUDE
         value: org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
 
