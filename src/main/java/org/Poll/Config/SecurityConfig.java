@@ -1,5 +1,6 @@
 package org.Poll.Config;
 
+import org.Poll.Security.HttpCookieOAuth2AuthorizationRequestRepository;
 import org.Poll.Security.JwtAuthFilter;
 import org.Poll.Security.OAuth2SuccessHandler;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,13 +24,16 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
+    private final HttpCookieOAuth2AuthorizationRequestRepository authorizationRequestRepository;
     private final String frontendUrl;
 
     public SecurityConfig(JwtAuthFilter jwtAuthFilter,
                           OAuth2SuccessHandler oAuth2SuccessHandler,
+                          HttpCookieOAuth2AuthorizationRequestRepository authorizationRequestRepository,
                           @Value("${app.frontend-url}") String frontendUrl) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.oAuth2SuccessHandler = oAuth2SuccessHandler;
+        this.authorizationRequestRepository = authorizationRequestRepository;
         this.frontendUrl = frontendUrl;
     }
 
@@ -54,6 +58,9 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
             .oauth2Login(oauth2 -> oauth2
+                .authorizationEndpoint(authz -> authz
+                    .authorizationRequestRepository(authorizationRequestRepository)
+                )
                 .successHandler(oAuth2SuccessHandler)
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
