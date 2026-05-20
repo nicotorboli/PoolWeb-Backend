@@ -37,20 +37,21 @@ export interface OptionItem {
   id: number;
   cuerpo: string;
   accionGanadora: string | null;
-  votosTotales: number;
+  votosTotales: number | null;  // null cuando el backend oculta por anti-spoiler
 }
 
 export interface Poll {
   id: number;
   title: string;
   isActive: boolean;
+  topResultados: number;
   options: OptionItem[];
 }
 
 export interface Slide {
   pollId: number;
   titulo: string;
-  ganador: OptionItem | null;
+  ganadores: OptionItem[];  // lista con todos los empatados incluidos
 }
 
 export interface CrearEventoRequest {

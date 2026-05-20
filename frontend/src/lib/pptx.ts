@@ -122,45 +122,8 @@ export async function exportarPresentacionAPpt(
       charSpacing: 4,
     });
 
-    if (slide.ganador) {
-      reveal.addText(slide.ganador.cuerpo, {
-        x: 0.3,
-        y: 2,
-        w: 9.4,
-        h: 2,
-        fontSize: 72,
-        bold: true,
-        color: COLORS.gold,
-        align: "center",
-        fontFace: "Calibri",
-        glow: { size: 12, color: COLORS.goldDim, opacity: 0.6 },
-      });
-      if (slide.ganador.accionGanadora) {
-        reveal.addText(`"${slide.ganador.accionGanadora}"`, {
-          x: 1,
-          y: 4.2,
-          w: 8,
-          h: 1,
-          fontSize: 18,
-          italic: true,
-          color: COLORS.cream,
-          align: "center",
-        });
-      }
-      reveal.addText(
-        `${slide.ganador.votosTotales} ${slide.ganador.votosTotales === 1 ? "voto" : "votos"}`,
-        {
-          x: 0,
-          y: 5.2,
-          w: "100%",
-          h: 0.4,
-          fontSize: 12,
-          color: COLORS.goldDim,
-          align: "center",
-          charSpacing: 2,
-        },
-      );
-    } else {
+    const ganadores = slide.ganadores ?? [];
+    if (ganadores.length === 0) {
       reveal.addText("Sin votos en esta categoría", {
         x: 0,
         y: 2.8,
@@ -170,6 +133,67 @@ export async function exportarPresentacionAPpt(
         italic: true,
         color: COLORS.muted,
         align: "center",
+      });
+    } else if (ganadores.length === 1) {
+      // Un solo ganador: layout grande y dramático
+      const g = ganadores[0];
+      reveal.addText(g.cuerpo, {
+        x: 0.3, y: 2, w: 9.4, h: 2,
+        fontSize: 72, bold: true, color: COLORS.gold,
+        align: "center", fontFace: "Calibri",
+        glow: { size: 12, color: COLORS.goldDim, opacity: 0.6 },
+      });
+      if (g.accionGanadora) {
+        reveal.addText(`"${g.accionGanadora}"`, {
+          x: 1, y: 4.2, w: 8, h: 1,
+          fontSize: 18, italic: true, color: COLORS.cream, align: "center",
+        });
+      }
+      reveal.addText(
+        `${g.votosTotales} ${g.votosTotales === 1 ? "voto" : "votos"}`,
+        {
+          x: 0, y: 5.2, w: "100%", h: 0.4,
+          fontSize: 12, color: COLORS.goldDim, align: "center", charSpacing: 2,
+        },
+      );
+    } else {
+      // Podio con varios ganadores (o empate). Listamos hasta 5 en una columna.
+      const empate = ganadores[0].votosTotales === ganadores[1]?.votosTotales;
+      if (empate) {
+        reveal.addText("¡EMPATE!", {
+          x: 0, y: 1.1, w: "100%", h: 0.4,
+          fontSize: 16, bold: true, color: COLORS.gold, align: "center", charSpacing: 4,
+        });
+      }
+      const visibles = ganadores.slice(0, 5);
+      const itemH = 0.7;
+      const startY = 1.7;
+      visibles.forEach((g, i) => {
+        const esPrimero = g.votosTotales === ganadores[0].votosTotales;
+        // Puesto (medalla)
+        reveal.addText(esPrimero ? "🏆" : `${i + 1}°`, {
+          x: 0.5, y: startY + i * itemH, w: 0.8, h: itemH,
+          fontSize: esPrimero ? 28 : 22,
+          color: esPrimero ? COLORS.gold : COLORS.goldDim,
+          align: "center", valign: "middle",
+        });
+        // Nombre
+        reveal.addText(g.cuerpo, {
+          x: 1.4, y: startY + i * itemH, w: 6, h: itemH,
+          fontSize: esPrimero ? 28 : 22,
+          bold: esPrimero,
+          color: esPrimero ? COLORS.gold : COLORS.cream,
+          align: "left", valign: "middle", fontFace: "Calibri",
+        });
+        // Votos
+        reveal.addText(
+          `${g.votosTotales} ${g.votosTotales === 1 ? "voto" : "votos"}`,
+          {
+            x: 7.5, y: startY + i * itemH, w: 1.8, h: itemH,
+            fontSize: 14, color: COLORS.goldDim,
+            align: "right", valign: "middle", fontFace: "Calibri",
+          },
+        );
       });
     }
     setTransition(reveal, "zoom", 1);

@@ -21,6 +21,10 @@ public class Poll {
     private String title;
     private Boolean isActive;
 
+    // Cuántos puestos del podio mostrar (1 = solo ganador, 3 = podio clásico, etc.)
+    @Column(name = "top_resultados", nullable = false)
+    private Integer topResultados = 1;
+
     @ManyToOne
     @JoinColumn(name = "evento_id")
     private Evento evento;
@@ -34,12 +38,11 @@ public class Poll {
         this.evento = evento;
         this.options = options;
         this.isActive = true;
+        this.topResultados = 1;
     }
 
     public Poll(String title, List<OptionItem> options) {
-        this.title = title;
-        this.options = options;
-        this.isActive = true;
+        this(title, null, options);
     }
 
     public void add(OptionItem op1) {
@@ -48,5 +51,32 @@ public class Poll {
 
     public Optional<OptionItem> getOptionMoreVoted() {
         return this.options.stream().max(Comparator.comparing(OptionItem::getVotosTotales));
+    }
+
+    /**
+     * Calcula el top N resultados ordenados por votos DESC. Si hay empate en el último
+     * puesto, incluye a todos los empatados (no corta arbitrariamente).
+     * Ignora opciones con 0 votos para evitar mostrar "ganadores" sin votos reales.
+     */
+    public List<OptionItem> calcularTopResultados() {
+        int n = topResultados != null ? topResultados : 1;
+
+        List<OptionItem> ordenados = this.options.stream()
+                .filter(o -> o.getVotosTotales() != null && o.getVotosTotales() > 0)
+                .sorted(Comparator.comparing(OptionItem::getVotosTotales).reversed())
+                .toList();
+
+        if (ordenados.size() <= n) {
+            return ordenados;
+        }
+
+        // Si la posición n y n+1 tienen los mismos votos, incluir hasta donde no se rompa el empate
+        int cutoff = n;
+        int votosCutoff = ordenados.get(n - 1).getVotosTotales();
+        while (cutoff < ordenados.size()
+                && ordenados.get(cutoff).getVotosTotales() == votosCutoff) {
+            cutoff++;
+        }
+        return ordenados.subList(0, cutoff);
     }
 }

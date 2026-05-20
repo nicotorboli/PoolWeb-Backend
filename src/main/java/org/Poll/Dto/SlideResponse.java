@@ -2,12 +2,14 @@ package org.Poll.Dto;
 
 import org.Poll.Services.EventoService;
 
-public record SlideResponse(Long pollId, String titulo, OptionItemResponse ganador) {
+import java.util.List;
+
+public record SlideResponse(Long pollId, String titulo, List<OptionItemResponse> ganadores) {
 
     public static SlideResponse desdeSlide(EventoService.Slide slide) {
-        OptionItemResponse ganador = slide.ganador() == null
-                ? null
-                : OptionItemResponse.desdeModelo(slide.ganador());
-        return new SlideResponse(slide.pollId(), slide.titulo(), ganador);
+        List<OptionItemResponse> ganadores = slide.ganadores().stream()
+                .map(OptionItemResponse::desdeModelo)
+                .toList();
+        return new SlideResponse(slide.pollId(), slide.titulo(), ganadores);
     }
 }

@@ -93,14 +93,30 @@ public class EventoController {
                 .toList();
     }
 
-    // Versión admin: incluye votosTotales (solo el dueño puede acceder)
+    // Versión admin. Solo expone votosTotales si verResultados=true (default false
+     // cuando la votación está cerrada, para evitar spoilers al admin antes de la ceremonia).
     @GetMapping("/{eventoId}/categorias/admin")
-    public List<PollResponse> listarCategoriasAdmin(@PathVariable Long eventoId) {
+    public List<PollResponse> listarCategoriasAdmin(
+            @PathVariable Long eventoId,
+            @RequestParam(defaultValue = "false") boolean verResultados) {
         Long adminId = SecurityUtils.getAdminId();
-        eventoService.recuperarComoAdmin(eventoId, adminId);  // valida ownership
+        var evento = eventoService.recuperarComoAdmin(eventoId, adminId);
+        // Si la votación está abierta, siempre se ven los votos (es el panel en vivo).
+        // Si está cerrada, se ven solo si el admin pide explícitamente "ver resultados".
+        boolean exponerVotos = !evento.votacionCerrada() || verResultados;
         return eventoService.listarCategorias(eventoId).stream()
-                .map(PollResponse::desdeModelo)
+                .map(p -> PollResponse.desdeModelo(p, exponerVotos))
                 .toList();
+    }
+
+    @PostMapping("/{eventoId}/categorias/{pollId}/top")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void actualizarTopResultados(
+            @PathVariable Long eventoId,
+            @PathVariable Long pollId,
+            @RequestBody TopRequest request) {
+        Long adminId = SecurityUtils.getAdminId();
+        eventoService.actualizarTopResultados(pollId, request.topResultados(), adminId);
     }
 
     @GetMapping("/{eventoId}/presentacion")
@@ -120,4 +136,6 @@ public class EventoController {
     public record CategoriaRequest(
             @NotBlank @Size(max = 100) String titulo,
             @NotEmpty List<@Valid OptionItemRequest> opciones) { }
+
+    public record TopRequest(int topResultados) { }
 }

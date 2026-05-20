@@ -115,8 +115,19 @@ public class EventoService {
             throw new IllegalStateException("La presentación solo está disponible una vez cerrada la votación.");
         }
         return pollRepository.findByEventoIdWithOptions(eventoId).stream()
-                .map(p -> new Slide(p.getId(), p.getTitle(), p.getOptionMoreVoted().orElse(null)))
+                .map(p -> new Slide(p.getId(), p.getTitle(), p.calcularTopResultados()))
                 .toList();
+    }
+
+    // Permite al admin editar el top N de una categoría existente
+    public void actualizarTopResultados(Long pollId, int topResultados, Long adminId) {
+        if (topResultados < 1 || topResultados > 10) {
+            throw new IllegalStateException("El top debe estar entre 1 y 10.");
+        }
+        Poll poll = pollRepository.findById(pollId)
+                .orElseThrow(() -> new NoSuchElementException("Categoría no encontrada."));
+        validarAdmin(poll.getEvento(), adminId);
+        poll.setTopResultados(topResultados);
     }
 
     private Evento getEventoOrThrow(Long eventoId) {
@@ -132,5 +143,6 @@ public class EventoService {
         }
     }
 
-    public record Slide(Long pollId, String titulo, OptionItem ganador) { }
+    // ganadores: lista ordenada por votos desc, con todos los empatados incluidos
+    public record Slide(Long pollId, String titulo, List<OptionItem> ganadores) { }
 }

@@ -63,8 +63,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
-  listarCategoriasAdmin: (eventoId: number) =>
-    request<Poll[]>(`/eventos/${eventoId}/categorias/admin`),
+  listarCategoriasAdmin: (eventoId: number, verResultados = false) =>
+    request<Poll[]>(`/eventos/${eventoId}/categorias/admin?verResultados=${verResultados}`),
+  actualizarTopResultados: (eventoId: number, pollId: number, topResultados: number) =>
+    request<void>(`/eventos/${eventoId}/categorias/${pollId}/top`, {
+      method: "POST",
+      body: JSON.stringify({ topResultados }),
+    }),
 
   // Públicos
   getEventoPorCodigo: (shortCode: string) =>

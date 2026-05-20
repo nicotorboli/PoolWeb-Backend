@@ -8,7 +8,10 @@ import {
   Check,
   Copy,
   Download,
+  Eye,
+  EyeOff,
   Lock,
+  Medal,
   Plus,
   Presentation,
   Sparkles,
@@ -56,41 +59,59 @@ export default function EventoDetailPage({
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [titulo, setTitulo] = useState("");
+  const [topResultados, setTopResultados] = useState(1);
   const [opciones, setOpciones] = useState<NuevaOpcion[]>([
     { ...OPCION_VACIA },
     { ...OPCION_VACIA },
   ]);
   const [savingCat, setSavingCat] = useState(false);
 
-  function recargar() {
+  // Anti-spoiler: cuando la votación está cerrada, los votos quedan ocultos
+  // por default. El admin los muestra explícitamente con "Ver resultados".
+  const [verResultados, setVerResultados] = useState(false);
+
+  function recargar(showVotos = verResultados) {
     setLoading(true);
-    Promise.all([api.getEvento(eventoId), api.listarCategoriasAdmin(eventoId)])
+    Promise.all([api.getEvento(eventoId), api.listarCategoriasAdmin(eventoId, showVotos)])
       .then(([ev, cats]) => {
         setEvento(ev);
         setCategorias(cats);
       })
-      .catch((e: Error) => setError(e.message))
+      .catch((e) => setError(mensajeAmigable(e)))
       .finally(() => setLoading(false));
   }
 
-  useEffect(recargar, [eventoId]);
+  useEffect(() => recargar(verResultados), [eventoId, verResultados]);
 
   async function agregarCategoria() {
     setSavingCat(true);
     try {
-      await api.agregarCategoria(eventoId, {
+      const cat = await api.agregarCategoria(eventoId, {
         titulo,
         opciones: opciones.filter((o) => o.cuerpo.trim() !== ""),
       });
+      if (topResultados !== 1) {
+        await api.actualizarTopResultados(eventoId, cat.id, topResultados);
+      }
       toast.success("Categoría agregada");
       setDialogOpen(false);
       setTitulo("");
+      setTopResultados(1);
       setOpciones([{ ...OPCION_VACIA }, { ...OPCION_VACIA }]);
       recargar();
     } catch (e) {
       toast.error(mensajeAmigable(e));
     } finally {
       setSavingCat(false);
+    }
+  }
+
+  async function cambiarTop(pollId: number, nuevoTop: number) {
+    try {
+      await api.actualizarTopResultados(eventoId, pollId, nuevoTop);
+      recargar();
+    } catch (e) {
+      toast.error(mensajeAmigable(e));
     }
   }
 
@@ -201,15 +222,32 @@ export default function EventoDetailPage({
         </section>
 
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <h2 className="text-xl font-semibold text-muted-foreground">
               Categorías {categorias.length > 0 && <span className="text-gold">· {categorias.length}</span>}
             </h2>
-            <Button onClick={() => setDialogOpen(true)} className="gap-2">
-              <Plus className="w-4 h-4" />
-              Agregar
-            </Button>
+            <div className="flex gap-2">
+              {evento?.votacionCerrada && (
+                <Button
+                  variant="outline"
+                  onClick={() => setVerResultados((v) => !v)}
+                  className="gap-2"
+                >
+                  {verResultados ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {verResultados ? "Ocultar resultados" : "Ver resultados"}
+                </Button>
+              )}
+              <Button onClick={() => setDialogOpen(true)} className="gap-2">
+                <Plus className="w-4 h-4" />
+                Agregar
+              </Button>
+            </div>
           </div>
+          {evento?.votacionCerrada && !verResultados && (
+            <p className="text-xs text-muted-foreground italic">
+              🤫 Los resultados están ocultos para preservar la sorpresa de la ceremonia.
+            </p>
+          )}
 
           {loading ? (
             <div className="space-y-3">
@@ -225,7 +263,11 @@ export default function EventoDetailPage({
           ) : (
             <div className="space-y-3">
               {categorias.map((cat) => (
-                <CategoriaRow key={cat.id} categoria={cat} />
+                <CategoriaRow
+                  key={cat.id}
+                  categoria={cat}
+                  onCambiarTop={(n) => cambiarTop(cat.id, n)}
+                />
               ))}
             </div>
           )}
@@ -246,6 +288,14 @@ export default function EventoDetailPage({
                   maxLength={100}
                   autoFocus
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label>¿Cuántos puestos mostrar?</Label>
+                <TopSelector value={topResultados} onChange={setTopResultados} />
+                <p className="text-xs text-muted-foreground">
+                  En la ceremonia se revelan los top N nominados. Si hay empate en el último puesto, se muestran todos los empatados.
+                </p>
               </div>
 
               <div className="space-y-3">
@@ -357,36 +407,53 @@ function ShareCard({
   );
 }
 
-function CategoriaRow({ categoria }: { categoria: Poll }) {
-  const totalVotos = categoria.options.reduce((acc, o) => acc + (o.votosTotales ?? 0), 0);
+function CategoriaRow({
+  categoria,
+  onCambiarTop,
+}: {
+  categoria: Poll;
+  onCambiarTop: (n: number) => void;
+}) {
+  // votos pueden ser null cuando el backend está ocultando por anti-spoiler
+  const votosOcultos = categoria.options.some((o) => o.votosTotales === null);
+  const totalVotos = votosOcultos
+    ? null
+    : categoria.options.reduce((acc, o) => acc + (o.votosTotales ?? 0), 0);
   const maxVotos = Math.max(...categoria.options.map((o) => o.votosTotales ?? 0), 1);
 
   return (
     <div className="p-5 rounded-2xl bg-card border border-border">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-start justify-between gap-2 mb-4 flex-wrap">
         <h3 className="font-semibold text-lg">{categoria.title}</h3>
-        <span className="text-xs text-muted-foreground">
-          {totalVotos} {totalVotos === 1 ? "voto" : "votos"}
-        </span>
+        <div className="flex items-center gap-3">
+          <TopInlineSelector value={categoria.topResultados ?? 1} onChange={onCambiarTop} />
+          {totalVotos !== null && (
+            <span className="text-xs text-muted-foreground">
+              {totalVotos} {totalVotos === 1 ? "voto" : "votos"}
+            </span>
+          )}
+        </div>
       </div>
       <ul className="space-y-2">
         {categoria.options.map((o) => {
-          const votos = o.votosTotales ?? 0;
-          const pct = totalVotos > 0 ? (votos / maxVotos) * 100 : 0;
-          const liderando = votos === maxVotos && votos > 0;
+          const votos = o.votosTotales;
+          const pct = votos !== null && votos !== undefined ? (votos / maxVotos) * 100 : 0;
+          const liderando = votos !== null && votos !== undefined && votos === maxVotos && votos > 0;
           return (
             <li key={o.id} className="relative">
               <div className="flex items-center justify-between text-sm py-2 px-3 rounded-lg relative overflow-hidden">
-                <div
-                  className={`absolute inset-y-0 left-0 transition-all ${liderando ? "bg-gold/20" : "bg-muted"}`}
-                  style={{ width: `${pct}%` }}
-                />
+                {votos !== null && (
+                  <div
+                    className={`absolute inset-y-0 left-0 transition-all ${liderando ? "bg-gold/20" : "bg-muted"}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                )}
                 <span className="relative z-10 flex items-center gap-2">
-                  {liderando && votos > 0 && <Trophy className="w-3.5 h-3.5 text-gold" />}
+                  {liderando && <Trophy className="w-3.5 h-3.5 text-gold" />}
                   {o.cuerpo}
                 </span>
                 <span className="relative z-10 text-muted-foreground tabular-nums">
-                  {votos}
+                  {votos === null || votos === undefined ? "—" : votos}
                 </span>
               </div>
             </li>
@@ -394,6 +461,54 @@ function CategoriaRow({ categoria }: { categoria: Poll }) {
         })}
       </ul>
     </div>
+  );
+}
+
+// Botones grandes para elegir top X al crear categoría
+function TopSelector({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const opciones: { n: number; label: string; sub: string }[] = [
+    { n: 1, label: "Solo ganador", sub: "1 nominado" },
+    { n: 3, label: "Podio", sub: "Top 3" },
+    { n: 5, label: "Extendido", sub: "Top 5" },
+  ];
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {opciones.map((opt) => (
+        <button
+          key={opt.n}
+          type="button"
+          onClick={() => onChange(opt.n)}
+          className={`p-3 rounded-xl border text-center transition-all ${
+            value === opt.n
+              ? "border-gold bg-gold/10 text-foreground"
+              : "border-border bg-background/30 hover:border-gold/40 text-muted-foreground"
+          }`}
+        >
+          <div className="flex justify-center mb-1">
+            {opt.n === 1 ? <Trophy className="w-4 h-4" /> : <Medal className="w-4 h-4" />}
+          </div>
+          <p className="text-sm font-medium">{opt.label}</p>
+          <p className="text-xs opacity-70">{opt.sub}</p>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Selector compacto para cambiar top después de creada (inline en la row)
+function TopInlineSelector({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      className="text-xs px-2 py-1 rounded-md bg-muted border border-border text-muted-foreground hover:text-foreground cursor-pointer"
+      title="Cuántos puestos mostrar"
+    >
+      <option value={1}>Top 1</option>
+      <option value={3}>Top 3</option>
+      <option value={5}>Top 5</option>
+      <option value={10}>Top 10</option>
+    </select>
   );
 }
 
