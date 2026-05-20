@@ -9,40 +9,35 @@ import { mensajeAmigable } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DateTimePicker } from "@/components/date-time-picker";
 
-function toLocalInputValue(d: Date): string {
-  const off = d.getTimezoneOffset();
-  const local = new Date(d.getTime() - off * 60000);
-  return local.toISOString().slice(0, 16);
-}
-
-const PRESETS_FECHA: { label: string; calcular: () => string }[] = [
+const PRESETS_FECHA: { label: string; calcular: () => Date }[] = [
   {
     label: "En 1 hora",
-    calcular: () => toLocalInputValue(new Date(Date.now() + 60 * 60 * 1000)),
+    calcular: () => new Date(Date.now() + 60 * 60 * 1000),
   },
   {
     label: "Hoy 23:59",
     calcular: () => {
       const d = new Date();
       d.setHours(23, 59, 0, 0);
-      return toLocalInputValue(d);
+      return d;
     },
   },
   {
     label: "En 1 día",
-    calcular: () => toLocalInputValue(new Date(Date.now() + 24 * 60 * 60 * 1000)),
+    calcular: () => new Date(Date.now() + 24 * 60 * 60 * 1000),
   },
   {
     label: "En 1 semana",
-    calcular: () => toLocalInputValue(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
+    calcular: () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   },
 ];
 
 export default function NuevoEventoPage() {
   const router = useRouter();
   const [nombre, setNombre] = useState("");
-  const [fechaCierre, setFechaCierre] = useState("");
+  const [fechaCierre, setFechaCierre] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -53,7 +48,7 @@ export default function NuevoEventoPage() {
     try {
       const ev = await api.crearEvento({
         nombre,
-        fechaCierre: fechaCierre ? new Date(fechaCierre).toISOString() : null,
+        fechaCierre: fechaCierre ? fechaCierre.toISOString() : null,
       });
       router.push(`/eventos/${ev.id}`);
     } catch (e) {
@@ -96,44 +91,22 @@ export default function NuevoEventoPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="fecha">
+            <Label>
               Fecha de cierre <span className="text-muted-foreground">(opcional)</span>
             </Label>
             <div className="flex flex-wrap gap-1.5">
-              {PRESETS_FECHA.map((p) => {
-                const valor = p.calcular();
-                const activo = fechaCierre === valor;
-                return (
-                  <button
-                    key={p.label}
-                    type="button"
-                    onClick={() => setFechaCierre(valor)}
-                    className={`px-3 py-1 text-xs rounded-full border transition-colors ${
-                      activo
-                        ? "border-gold/60 bg-gold/10 text-gold"
-                        : "border-border hover:border-gold/40 text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-              {fechaCierre && (
+              {PRESETS_FECHA.map((p) => (
                 <button
+                  key={p.label}
                   type="button"
-                  onClick={() => setFechaCierre("")}
-                  className="px-3 py-1 text-xs rounded-full border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors"
+                  onClick={() => setFechaCierre(p.calcular())}
+                  className="px-3 py-1 text-xs rounded-full border border-border hover:border-gold/40 text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Limpiar
+                  {p.label}
                 </button>
-              )}
+              ))}
             </div>
-            <Input
-              id="fecha"
-              type="datetime-local"
-              value={fechaCierre}
-              onChange={(e) => setFechaCierre(e.target.value)}
-            />
+            <DateTimePicker valor={fechaCierre} onChange={setFechaCierre} />
             <p className="text-xs text-muted-foreground">
               Si no la ponés, la cerrás manualmente cuando quieras.
             </p>

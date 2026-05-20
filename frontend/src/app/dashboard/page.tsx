@@ -152,9 +152,6 @@ function EventoCard({ evento }: { evento: Evento }) {
           })}
         </p>
       )}
-      <p className="text-[10px] text-muted-foreground/50 font-mono mt-3 truncate">
-        /v/{evento.shortCode}
-      </p>
     </Link>
   );
 }
