@@ -9,10 +9,19 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: DATABASE_URL
+      # Render expone host/database/user/password por separado.
+      # Armamos el JDBC URL manualmente porque connectionString viene en formato
+      # postgresql:// (con user:pass embebido) y Spring Boot necesita jdbc:postgresql://
+      - key: DATABASE_HOST
         fromDatabase:
           name: pollbackend-db
-          property: connectionString
+          property: host
+      - key: DATABASE_NAME
+        fromDatabase:
+          name: pollbackend-db
+          property: database
+      - key: DATABASE_URL
+        value: jdbc:postgresql://${DATABASE_HOST}/${DATABASE_NAME}
       - key: DATABASE_USERNAME
         fromDatabase:
           name: pollbackend-db
