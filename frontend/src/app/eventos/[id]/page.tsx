@@ -107,10 +107,18 @@ export default function EventoDetailPage({
   }
 
   async function cambiarTop(pollId: number, nuevoTop: number) {
+    // Optimistic update: actualizamos local primero, después confirmamos con el backend.
+    // Si falla, revertimos al valor anterior.
+    const anterior = categorias.find((c) => c.id === pollId)?.topResultados ?? 1;
+    setCategorias((prev) =>
+      prev.map((c) => (c.id === pollId ? { ...c, topResultados: nuevoTop } : c)),
+    );
     try {
       await api.actualizarTopResultados(eventoId, pollId, nuevoTop);
-      recargar();
     } catch (e) {
+      setCategorias((prev) =>
+        prev.map((c) => (c.id === pollId ? { ...c, topResultados: anterior } : c)),
+      );
       toast.error(mensajeAmigable(e));
     }
   }
