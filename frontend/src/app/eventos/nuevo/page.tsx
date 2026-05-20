@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Trophy } from "lucide-react";
 import { api } from "@/lib/api";
+import { invalidarCache } from "@/lib/cache";
 import { mensajeAmigable } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,6 +51,7 @@ export default function NuevoEventoPage() {
         nombre,
         fechaCierre: fechaCierre ? fechaCierre.toISOString() : null,
       });
+      invalidarCache("eventos:mis");
       router.push(`/eventos/${ev.id}`);
     } catch (e) {
       setError(mensajeAmigable(e));

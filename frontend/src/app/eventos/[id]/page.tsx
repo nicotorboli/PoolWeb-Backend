@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { guardarCache, invalidarCache, leerCache } from "@/lib/cache";
 import { mensajeAmigable } from "@/lib/errors";
 import { exportarPresentacionAPpt } from "@/lib/pptx";
 import type { Evento, Poll } from "@/lib/types";
@@ -70,10 +71,24 @@ export default function EventoDetailPage({
   // por default. El admin los muestra explícitamente con "Ver resultados".
   const [verResultados, setVerResultados] = useState(false);
 
-  function recargar(showVotos = verResultados) {
-    setLoading(true);
+  function recargar(showVotos = verResultados, forzar = false) {
+    if (forzar) {
+      invalidarCache(`evento:${eventoId}`);
+      invalidarCache(`eventos:mis`);
+    }
+    const cacheKeyEv = `evento:${eventoId}`;
+    const cacheKeyCats = `evento:${eventoId}:cats:${showVotos}`;
+    const evCached = leerCache<Evento>(cacheKeyEv);
+    const catsCached = leerCache<Poll[]>(cacheKeyCats);
+
+    if (evCached) setEvento(evCached);
+    if (catsCached) setCategorias(catsCached);
+    setLoading(!evCached || !catsCached);
+
     Promise.all([api.getEvento(eventoId), api.listarCategoriasAdmin(eventoId, showVotos)])
       .then(([ev, cats]) => {
+        guardarCache(cacheKeyEv, ev);
+        guardarCache(cacheKeyCats, cats);
         setEvento(ev);
         setCategorias(cats);
       })

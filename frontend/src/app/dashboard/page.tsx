@@ -5,32 +5,38 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Calendar, LogOut, Plus, Sparkles, Trophy } from "lucide-react";
 import { api } from "@/lib/api";
+import { guardarCache, leerCache, useCachedFetch } from "@/lib/cache";
 import { auth, googleLoginUrl } from "@/lib/auth";
 import { mensajeAmigable } from "@/lib/errors";
-import type { Admin, Evento } from "@/lib/types";
+import type { Evento } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonEventoCard } from "@/components/skeleton";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [admin, setAdmin] = useState<Admin | null>(null);
-  const [eventos, setEventos] = useState<Evento[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [logueado, setLogueado] = useState(false);
 
   useEffect(() => {
     if (!auth.isLoggedIn()) {
       router.replace("/");
-      return;
+    } else {
+      setLogueado(true);
     }
-    Promise.all([api.me(), api.misEventos()])
-      .then(([a, evs]) => {
-        setAdmin(a);
-        setEventos(evs);
-      })
-      .catch((e) => setError(mensajeAmigable(e)))
-      .finally(() => setLoading(false));
   }, [router]);
+
+  const { data: admin, loading: loadingAdmin, error: errAdmin } = useCachedFetch(
+    logueado ? "admin:me" : "",
+    () => api.me(),
+  );
+  const { data: eventosData, loading: loadingEv, error: errEv } = useCachedFetch(
+    logueado ? "eventos:mis" : "",
+    () => api.misEventos(),
+  );
+
+  const eventos: Evento[] = eventosData ?? [];
+  const loading = !logueado || (loadingAdmin && !admin) || (loadingEv && !eventosData);
+  const errorObj = errAdmin ?? errEv;
+  const error = errorObj ? mensajeAmigable(errorObj) : null;
 
   function logout() {
     auth.clear();
@@ -120,9 +126,23 @@ export default function DashboardPage() {
 }
 
 function EventoCard({ evento }: { evento: Evento }) {
+  function prefetch() {
+    const keyEv = `evento:${evento.id}`;
+    if (!leerCache(keyEv)) {
+      api.getEvento(evento.id).then((ev) => guardarCache(keyEv, ev)).catch(() => {});
+    }
+    const keyCats = `evento:${evento.id}:cats:false`;
+    if (!leerCache(keyCats)) {
+      api.listarCategoriasAdmin(evento.id, false)
+        .then((cats) => guardarCache(keyCats, cats))
+        .catch(() => {});
+    }
+  }
   return (
     <Link
       href={`/eventos/${evento.id}`}
+      onMouseEnter={prefetch}
+      onFocus={prefetch}
       className="group block p-6 rounded-2xl bg-card border border-border hover:border-gold/40 transition-all hover:-translate-y-0.5"
     >
       <div className="flex items-start justify-between gap-2 mb-4">
