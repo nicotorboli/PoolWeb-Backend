@@ -1,7 +1,7 @@
 package org.Poll.Config;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Bean;
@@ -17,9 +17,10 @@ import java.time.Duration;
 @Configuration
 public class CacheConfig {
 
-    // Cuando hay Redis configurado, lo usa con TTL de 5 min y serialización JSON
+    // Si hay RedisConnectionFactory (cuando el autoconfig de Redis NO está excluido),
+    // usa Redis con TTL de 5 min. Caso contrario, se usa el fallback in-memory.
     @Bean
-    @ConditionalOnProperty(name = "spring.data.redis.host")
+    @ConditionalOnBean(RedisConnectionFactory.class)
     public CacheManager redisCacheManager(RedisConnectionFactory connectionFactory) {
         RedisCacheConfiguration config = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofMinutes(5))
