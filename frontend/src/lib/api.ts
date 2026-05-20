@@ -4,7 +4,9 @@ import type {
   CategoriaRequest,
   CrearEventoRequest,
   Evento,
+  EventoPublic,
   Poll,
+  PollPublic,
   Slide,
   VotarRequest,
 } from "./types";
@@ -45,6 +47,7 @@ export const api = {
   crearEvento: (data: CrearEventoRequest) =>
     request<Evento>("/eventos", { method: "POST", body: JSON.stringify(data) }),
   misEventos: () => request<Evento[]>("/eventos/mis-eventos"),
+  getEvento: (eventoId: number) => request<Evento>(`/eventos/${eventoId}`),
   cerrarEvento: (eventoId: number) =>
     request<void>(`/eventos/${eventoId}/cerrar`, { method: "POST" }),
   agregarCategoria: (eventoId: number, data: CategoriaRequest) =>
@@ -53,9 +56,15 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
+  // Versión admin (incluye votosTotales, requiere ownership)
+  listarCategoriasAdmin: (eventoId: number) =>
+    request<Poll[]>(`/eventos/${eventoId}/categorias/admin`),
+
   // Públicos
+  getEventoPorCodigo: (shortCode: string) =>
+    request<EventoPublic>(`/eventos/por-codigo/${shortCode}`),
   listarCategorias: (eventoId: number) =>
-    request<Poll[]>(`/eventos/${eventoId}/categorias`),
+    request<PollPublic[]>(`/eventos/${eventoId}/categorias`),
   votar: (eventoId: number, data: VotarRequest) =>
     request<void>(`/eventos/${eventoId}/votar`, {
       method: "POST",

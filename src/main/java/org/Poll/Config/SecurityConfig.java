@@ -49,6 +49,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/poll/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/eventos/*/categorias").permitAll()
                 .requestMatchers(HttpMethod.GET, "/eventos/*/presentacion").permitAll()
+                .requestMatchers(HttpMethod.GET, "/eventos/por-codigo/*").permitAll()
                 // Todo lo demás requiere JWT
                 .anyRequest().authenticated()
             )

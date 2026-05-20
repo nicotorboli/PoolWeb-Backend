@@ -83,6 +83,20 @@ public class EventoService {
         return getEventoOrThrow(eventoId);
     }
 
+    // Para endpoints de admin: valida que el solicitante sea dueño o co-admin
+    @Transactional(readOnly = true)
+    public Evento recuperarComoAdmin(Long eventoId, Long adminId) {
+        Evento evento = getEventoOrThrow(eventoId);
+        validarAdmin(evento, adminId);
+        return evento;
+    }
+
+    @Transactional(readOnly = true)
+    public Evento recuperarPorShortCode(String shortCode) {
+        return eventoRepository.findByShortCode(shortCode)
+                .orElseThrow(() -> new NoSuchElementException("Evento " + shortCode + " no encontrado."));
+    }
+
     @Transactional(readOnly = true)
     public List<Evento> listarDeAdmin(Long adminId) {
         return eventoRepository.findByAdminId(adminId);

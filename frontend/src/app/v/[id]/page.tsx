@@ -2,11 +2,26 @@
 
 import { use, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { Poll } from "@/lib/types";
+import type { EventoPublic, Evento, PollPublic } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+// Resuelve un shortCode o id numérico (legacy) a la metadata pública del evento
+async function resolverEvento(idOrCode: string): Promise<EventoPublic> {
+  if (/^\d+$/.test(idOrCode)) {
+    const ev: Evento = await api.getEvento(Number(idOrCode));
+    return {
+      id: ev.id,
+      nombre: ev.nombre,
+      shortCode: ev.shortCode,
+      fechaCierre: ev.fechaCierre,
+      votacionCerrada: ev.votacionCerrada,
+    };
+  }
+  return api.getEventoPorCodigo(idOrCode);
+}
 
 export default function VotarPage({
   params,
@@ -14,28 +29,32 @@ export default function VotarPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  const eventoId = Number(id);
 
+  const [evento, setEvento] = useState<EventoPublic | null>(null);
   const [identificador, setIdentificador] = useState("");
-  const [categorias, setCategorias] = useState<Poll[]>([]);
+  const [categorias, setCategorias] = useState<PollPublic[]>([]);
   const [seleccion, setSeleccion] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
 
   useEffect(() => {
-    api
-      .listarCategorias(eventoId)
-      .then(setCategorias)
+    resolverEvento(id)
+      .then(async (ev) => {
+        setEvento(ev);
+        const cats = await api.listarCategorias(ev.id);
+        setCategorias(cats);
+      })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [eventoId]);
+  }, [id]);
 
   function seleccionar(pollId: number, opcionId: number) {
     setSeleccion((prev) => ({ ...prev, [pollId]: opcionId }));
   }
 
   async function enviarVotos() {
+    if (!evento) return;
     if (!identificador.trim()) {
       alert("Ingresá tu mail o documento para identificarte.");
       return;
@@ -46,7 +65,7 @@ export default function VotarPage({
       return;
     }
     try {
-      await api.votar(eventoId, { identificador, opcionIds });
+      await api.votar(evento.id, { identificador: identificador.trim(), opcionIds });
       setEnviado(true);
     } catch (e) {
       alert((e as Error).message);
@@ -81,7 +100,7 @@ export default function VotarPage({
     <main className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-2xl mx-auto space-y-6">
         <header className="text-center space-y-2">
-          <h1 className="text-3xl font-bold">Awards 🏆</h1>
+          <h1 className="text-3xl font-bold">{evento?.nombre ?? "Awards 🏆"}</h1>
           <p className="text-slate-600">
             Votá tu nominado favorito en cada categoría.
           </p>
@@ -96,9 +115,10 @@ export default function VotarPage({
               placeholder="tu@email.com"
               value={identificador}
               onChange={(e) => setIdentificador(e.target.value)}
+              maxLength={120}
             />
             <p className="text-xs text-slate-500">
-              Lo usamos para evitar votos duplicados. Solo vos sabés lo que votaste.
+              Lo usamos para evitar votos duplicados.
             </p>
           </CardContent>
         </Card>

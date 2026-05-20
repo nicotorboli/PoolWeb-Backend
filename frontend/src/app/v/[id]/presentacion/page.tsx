@@ -2,8 +2,14 @@
 
 import { use, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { Slide } from "@/lib/types";
+import type { EventoPublic, Slide } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+
+async function resolverEventoId(idOrCode: string): Promise<number> {
+  if (/^\d+$/.test(idOrCode)) return Number(idOrCode);
+  const ev: EventoPublic = await api.getEventoPorCodigo(idOrCode);
+  return ev.id;
+}
 
 export default function PresentacionPage({
   params,
@@ -11,7 +17,6 @@ export default function PresentacionPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  const eventoId = Number(id);
 
   const [slides, setSlides] = useState<Slide[]>([]);
   const [loading, setLoading] = useState(true);
@@ -20,12 +25,12 @@ export default function PresentacionPage({
   const [revelado, setRevelado] = useState(false);
 
   useEffect(() => {
-    api
-      .presentacion(eventoId)
+    resolverEventoId(id)
+      .then((eventoId) => api.presentacion(eventoId))
       .then(setSlides)
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [eventoId]);
+  }, [id]);
 
   useEffect(() => {
     setRevelado(false);

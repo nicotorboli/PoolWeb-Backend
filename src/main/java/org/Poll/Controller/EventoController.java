@@ -1,9 +1,16 @@
 package org.Poll.Controller;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
+import org.Poll.Dto.EventoPublicResponse;
+import org.Poll.Dto.EventoResponse;
 import org.Poll.Dto.OptionItemRequest;
+import org.Poll.Dto.PollPublicResponse;
 import org.Poll.Dto.PollResponse;
 import org.Poll.Dto.SlideResponse;
-import org.Poll.Model.Evento;
 import org.Poll.Model.OptionItem;
 import org.Poll.Security.SecurityUtils;
 import org.Poll.Services.EventoService;
@@ -25,15 +32,31 @@ public class EventoController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Evento crear(@RequestBody CrearEventoRequest request) {
+    public EventoResponse crear(@Valid @RequestBody CrearEventoRequest request) {
         Long adminId = SecurityUtils.getAdminId();
-        return eventoService.crear(request.nombre(), request.fechaCierre(), adminId);
+        return EventoResponse.desdeModelo(
+                eventoService.crear(request.nombre(), request.fechaCierre(), adminId));
     }
 
     @GetMapping("/mis-eventos")
-    public List<Evento> misEventos() {
+    public List<EventoResponse> misEventos() {
         Long adminId = SecurityUtils.getAdminId();
-        return eventoService.listarDeAdmin(adminId);
+        return eventoService.listarDeAdmin(adminId).stream()
+                .map(EventoResponse::desdeModelo)
+                .toList();
+    }
+
+    // Endpoint privado para el admin — valida que sea dueño o co-admin
+    @GetMapping("/{eventoId}")
+    public EventoResponse getEvento(@PathVariable Long eventoId) {
+        Long adminId = SecurityUtils.getAdminId();
+        return EventoResponse.desdeModelo(eventoService.recuperarComoAdmin(eventoId, adminId));
+    }
+
+    // Endpoint público para resolver shortCode → metadata mínima del evento (sin email admin)
+    @GetMapping("/por-codigo/{shortCode}")
+    public EventoPublicResponse getPorCodigo(@PathVariable String shortCode) {
+        return EventoPublicResponse.desdeModelo(eventoService.recuperarPorShortCode(shortCode));
     }
 
     @PostMapping("/{eventoId}/cerrar")
@@ -45,7 +68,7 @@ public class EventoController {
 
     @PostMapping("/{eventoId}/co-admins")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void agregarCoAdmin(@PathVariable Long eventoId, @RequestBody CoAdminRequest request) {
+    public void agregarCoAdmin(@PathVariable Long eventoId, @Valid @RequestBody CoAdminRequest request) {
         Long adminId = SecurityUtils.getAdminId();
         eventoService.agregarCoAdmin(eventoId, request.email(), adminId);
     }
@@ -53,7 +76,7 @@ public class EventoController {
     @PostMapping("/{eventoId}/categorias")
     @ResponseStatus(HttpStatus.CREATED)
     public PollResponse agregarCategoria(@PathVariable Long eventoId,
-                                         @RequestBody CategoriaRequest request) {
+                                         @Valid @RequestBody CategoriaRequest request) {
         Long adminId = SecurityUtils.getAdminId();
         List<OptionItem> opciones = request.opciones().stream()
                 .map(OptionItemRequest::aModelo)
@@ -62,8 +85,19 @@ public class EventoController {
                 eventoService.agregarCategoria(eventoId, request.titulo(), opciones, adminId));
     }
 
+    // Endpoint público: oculta votosTotales para evitar spoilers durante la votación
     @GetMapping("/{eventoId}/categorias")
-    public List<PollResponse> listarCategorias(@PathVariable Long eventoId) {
+    public List<PollPublicResponse> listarCategorias(@PathVariable Long eventoId) {
+        return eventoService.listarCategorias(eventoId).stream()
+                .map(PollPublicResponse::desdeModelo)
+                .toList();
+    }
+
+    // Versión admin: incluye votosTotales (solo el dueño puede acceder)
+    @GetMapping("/{eventoId}/categorias/admin")
+    public List<PollResponse> listarCategoriasAdmin(@PathVariable Long eventoId) {
+        Long adminId = SecurityUtils.getAdminId();
+        eventoService.recuperarComoAdmin(eventoId, adminId);  // valida ownership
         return eventoService.listarCategorias(eventoId).stream()
                 .map(PollResponse::desdeModelo)
                 .toList();
@@ -76,7 +110,14 @@ public class EventoController {
                 .toList();
     }
 
-    public record CrearEventoRequest(String nombre, LocalDateTime fechaCierre) { }
-    public record CoAdminRequest(String email) { }
-    public record CategoriaRequest(String titulo, List<OptionItemRequest> opciones) { }
+    public record CrearEventoRequest(
+            @NotBlank @Size(max = 100) String nombre,
+            LocalDateTime fechaCierre) { }
+
+    public record CoAdminRequest(
+            @NotBlank @Email @Size(max = 120) String email) { }
+
+    public record CategoriaRequest(
+            @NotBlank @Size(max = 100) String titulo,
+            @NotEmpty List<@Valid OptionItemRequest> opciones) { }
 }

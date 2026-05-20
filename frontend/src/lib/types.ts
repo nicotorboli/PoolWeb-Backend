@@ -10,8 +10,27 @@ export interface Admin {
 export interface Evento {
   id: number;
   nombre: string;
+  shortCode: string;
   fechaCierre: string | null;
   activo: boolean;
+  votacionCerrada: boolean;
+  adminEmail: string;
+}
+
+// Vista pública del evento (sin email del admin)
+export interface EventoPublic {
+  id: number;
+  nombre: string;
+  shortCode: string;
+  fechaCierre: string | null;
+  votacionCerrada: boolean;
+}
+
+// Opciones públicas — sin votosTotales para evitar spoilers
+export interface PollPublic {
+  id: number;
+  title: string;
+  options: { id: number; cuerpo: string; materialAdicional: string | null }[];
 }
 
 export interface OptionItem {

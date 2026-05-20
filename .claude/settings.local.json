@@ -24,7 +24,8 @@
       "Bash(npx --yes shadcn@latest add card input label dialog form select textarea sonner --yes)",
       "Bash(xargs grep -l \"params: Promise\")",
       "Bash(xargs grep -l \"DialogTrigger\\\\|Trigger.Props\")",
-      "Bash(npm run *)"
+      "Bash(npm run *)",
+      "Bash(git remote *)"
     ]
   }
 }

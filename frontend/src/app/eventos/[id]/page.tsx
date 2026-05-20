@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import type { Poll } from "@/lib/types";
+import type { Evento } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,7 @@ export default function EventoDetailPage({
   const eventoId = Number(id);
   const router = useRouter();
 
+  const [evento, setEvento] = useState<Evento | null>(null);
   const [categorias, setCategorias] = useState<Poll[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,9 +46,11 @@ export default function EventoDetailPage({
 
   function recargar() {
     setLoading(true);
-    api
-      .listarCategorias(eventoId)
-      .then(setCategorias)
+    Promise.all([api.getEvento(eventoId), api.listarCategoriasAdmin(eventoId)])
+      .then(([ev, cats]) => {
+        setEvento(ev);
+        setCategorias(cats);
+      })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
   }
@@ -96,12 +100,12 @@ export default function EventoDetailPage({
   }
 
   const linkVotacion =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/v/${eventoId}`
+    typeof window !== "undefined" && evento
+      ? `${window.location.origin}/v/${evento.shortCode}`
       : "";
   const linkPresentacion =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/v/${eventoId}/presentacion`
+    typeof window !== "undefined" && evento
+      ? `${window.location.origin}/v/${evento.shortCode}/presentacion`
       : "";
 
   return (
@@ -112,7 +116,9 @@ export default function EventoDetailPage({
             <Button variant="ghost" onClick={() => router.push("/dashboard")}>
               ← Volver
             </Button>
-            <h1 className="text-3xl font-bold mt-2">Evento #{eventoId}</h1>
+            <h1 className="text-3xl font-bold mt-2">
+              {evento?.nombre ?? `Evento #${eventoId}`}
+            </h1>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={cerrarVotacion}>
