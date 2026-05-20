@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { api } from "@/lib/api";
 import type { EventoPublic, Slide } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -39,96 +40,122 @@ export default function PresentacionPage({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
         if (!revelado) setRevelado(true);
         else if (actual < slides.length - 1) setActual(actual + 1);
       }
-      if (e.key === "ArrowLeft") {
-        if (actual > 0) setActual(actual - 1);
+      if (e.key === "ArrowLeft" && actual > 0) {
+        setActual(actual - 1);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [actual, revelado, slides.length]);
 
-  if (loading) {
+  if (loading)
     return (
-      <main className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
-        <p>Cargando presentación…</p>
+      <main className="flex-1 flex items-center justify-center text-center">
+        <Trophy className="w-10 h-10 text-gold animate-pulse" />
       </main>
     );
-  }
 
-  if (error) {
+  if (error)
     return (
-      <main className="min-h-screen bg-slate-900 flex items-center justify-center text-white p-6">
-        <div className="text-center max-w-md space-y-3">
+      <main className="flex-1 flex items-center justify-center p-8">
+        <div className="text-center max-w-md space-y-2">
           <p className="text-xl">No se puede mostrar la presentación.</p>
-          <p className="text-slate-400">{error}</p>
+          <p className="text-muted-foreground">{error}</p>
         </div>
       </main>
     );
-  }
 
-  if (slides.length === 0) {
+  if (slides.length === 0)
     return (
-      <main className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
-        <p>No hay categorías en este evento.</p>
+      <main className="flex-1 flex items-center justify-center">
+        <p className="text-muted-foreground">No hay categorías en este evento.</p>
       </main>
     );
-  }
 
   const slide = slides[actual];
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-amber-900 via-slate-900 to-black text-white flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      <div className="absolute top-4 right-6 text-sm text-amber-300/60">
-        {actual + 1} / {slides.length}
+    <main className="flex-1 flex flex-col items-center justify-center px-6 py-20 relative overflow-hidden">
+      {/* Counter top-right */}
+      <div className="absolute top-6 right-8 text-sm font-mono text-gold/60 tabular-nums">
+        {String(actual + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
       </div>
 
-      <div className="text-center max-w-3xl space-y-8">
-        <p className="text-xl uppercase tracking-[0.3em] text-amber-300/80">
-          {slide.titulo}
-        </p>
+      {/* Brand top-left */}
+      <div className="absolute top-6 left-8 flex items-center gap-2 text-sm text-gold/60">
+        <Trophy className="w-4 h-4" />
+        <span className="uppercase tracking-widest text-xs">Awards</span>
+      </div>
+
+      <div className="text-center max-w-4xl space-y-12 relative">
+        {/* Categoría */}
+        <div className="space-y-2 animate-in fade-in slide-in-from-top-4 duration-700" key={`cat-${actual}`}>
+          <p className="text-sm uppercase tracking-[0.4em] text-gold/80">
+            Categoría
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-light italic text-foreground/80">
+            {slide.titulo}
+          </h2>
+        </div>
 
         {!revelado ? (
-          <div className="py-20 space-y-6">
-            <p className="text-6xl">🏆</p>
-            <p className="text-2xl text-slate-300">
+          <div className="py-16 space-y-8" key={`unrev-${actual}`}>
+            <div className="relative inline-block">
+              <Trophy className="w-24 h-24 text-gold mx-auto gold-glow" strokeWidth={1} />
+              <div className="absolute inset-0 rounded-full bg-gold/20 blur-3xl animate-pulse" />
+            </div>
+            <p className="text-3xl font-light italic text-muted-foreground">
               Y el ganador es…
             </p>
-            <Button size="lg" onClick={() => setRevelado(true)}>
+            <Button
+              size="lg"
+              onClick={() => setRevelado(true)}
+              className="gold-glow gap-2 text-lg px-8 h-12"
+            >
               Revelar ganador
             </Button>
           </div>
         ) : slide.ganador ? (
-          <div className="py-12 space-y-6 animate-in fade-in zoom-in duration-700">
-            <h2 className="text-7xl font-bold tracking-tight">
-              {slide.ganador.cuerpo}
-            </h2>
+          <div className="py-8 space-y-8 animate-in fade-in zoom-in-95 duration-1000">
+            {slide.ganador.cuerpo && (
+              <h1 className="text-7xl sm:text-8xl font-bold leading-none">
+                <span className="gold-shimmer">{slide.ganador.cuerpo}</span>
+              </h1>
+            )}
             {slide.ganador.accionGanadora && (
-              <p className="text-2xl text-amber-200 italic">
+              <p className="text-xl sm:text-2xl text-foreground/80 italic max-w-2xl mx-auto leading-relaxed">
                 &ldquo;{slide.ganador.accionGanadora}&rdquo;
               </p>
             )}
-            <p className="text-slate-400">
-              {slide.ganador.votosTotales} votos
-            </p>
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-gold/30 bg-gold/5 text-gold text-sm">
+              <Trophy className="w-3.5 h-3.5" />
+              {slide.ganador.votosTotales}{" "}
+              {slide.ganador.votosTotales === 1 ? "voto" : "votos"}
+            </div>
           </div>
         ) : (
-          <div className="py-20">
-            <p className="text-2xl text-slate-400">Sin votos en esta categoría</p>
+          <div className="py-16 space-y-4">
+            <p className="text-3xl text-muted-foreground italic">
+              Sin votos en esta categoría
+            </p>
           </div>
         )}
       </div>
 
-      <div className="absolute bottom-6 flex gap-3">
+      {/* Controles */}
+      <div className="absolute bottom-8 inset-x-0 flex justify-center gap-3">
         <Button
           variant="outline"
+          size="icon"
           onClick={() => setActual(Math.max(0, actual - 1))}
           disabled={actual === 0}
-          className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+          className="h-12 w-12"
         >
-          ← Anterior
+          <ChevronLeft className="w-5 h-5" />
         </Button>
         <Button
           onClick={() => {
@@ -136,13 +163,15 @@ export default function PresentacionPage({
             else if (actual < slides.length - 1) setActual(actual + 1);
           }}
           disabled={revelado && actual === slides.length - 1}
+          className="h-12 gap-2 px-6 gold-glow"
         >
-          {!revelado ? "Revelar" : "Siguiente →"}
+          {!revelado ? "Revelar" : "Siguiente"}
+          <ChevronRight className="w-4 h-4" />
         </Button>
       </div>
 
-      <p className="absolute bottom-2 right-6 text-xs text-slate-500">
-        ← → o espacio para navegar
+      <p className="absolute bottom-2 right-4 text-[10px] uppercase tracking-widest text-muted-foreground/40">
+        ← → · espacio
       </p>
     </main>
   );

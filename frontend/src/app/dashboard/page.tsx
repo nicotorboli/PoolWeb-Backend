@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Calendar, LogOut, Plus, Sparkles, Trophy } from "lucide-react";
 import { api } from "@/lib/api";
 import { auth, googleLoginUrl } from "@/lib/auth";
 import type { Admin, Evento } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -36,75 +36,118 @@ export default function DashboardPage() {
   }
 
   if (loading) {
-    return <p className="p-8 text-slate-500">Cargando…</p>;
+    return (
+      <main className="flex-1 flex items-center justify-center">
+        <p className="text-muted-foreground animate-pulse">Cargando…</p>
+      </main>
+    );
   }
 
   if (error) {
     return (
-      <div className="p-8 space-y-4">
-        <p className="text-red-600">Error: {error}</p>
-        <a href={googleLoginUrl()}>
-          <Button>Iniciar sesión de nuevo</Button>
-        </a>
-      </div>
+      <main className="flex-1 flex items-center justify-center p-8">
+        <div className="max-w-md text-center space-y-4">
+          <p className="text-destructive">No se pudo cargar tu sesión.</p>
+          <p className="text-sm text-muted-foreground">{error}</p>
+          <a href={googleLoginUrl()}>
+            <Button>Iniciar sesión de nuevo</Button>
+          </a>
+        </div>
+      </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 p-6">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <header className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Mis eventos</h1>
-            <p className="text-slate-600">
-              {admin?.nombre} · {admin?.email} ·{" "}
-              <span className="font-semibold">{admin?.plan}</span>
+    <main className="flex-1 px-6 py-10">
+      <div className="max-w-5xl mx-auto space-y-10">
+        <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground">Hola,</p>
+            <h1 className="text-4xl font-bold">{admin?.nombre ?? "Admin"}</h1>
+            <p className="text-sm text-muted-foreground flex items-center gap-2">
+              {admin?.email}
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border border-gold/30 text-gold">
+                <Sparkles className="w-3 h-3" />
+                {admin?.plan}
+              </span>
             </p>
           </div>
           <div className="flex gap-2">
             <Link href="/eventos/nuevo">
-              <Button>Nuevo evento</Button>
+              <Button className="gap-2 gold-glow">
+                <Plus className="w-4 h-4" />
+                Nuevo evento
+              </Button>
             </Link>
-            <Button variant="outline" onClick={logout}>
-              Cerrar sesión
+            <Button variant="ghost" onClick={logout} className="gap-2">
+              <LogOut className="w-4 h-4" />
+              Salir
             </Button>
           </div>
         </header>
 
-        {eventos.length === 0 ? (
-          <Card>
-            <CardContent className="p-12 text-center text-slate-500">
-              No tenés eventos todavía. Creá el primero!
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {eventos.map((ev) => (
-              <Link key={ev.id} href={`/eventos/${ev.id}`}>
-                <Card className="hover:shadow-md transition-shadow cursor-pointer">
-                  <CardHeader>
-                    <CardTitle>{ev.nombre}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-slate-600">
-                      {ev.activo ? (
-                        <span className="text-green-600 font-medium">● Activo</span>
-                      ) : (
-                        <span className="text-slate-400">● Cerrado</span>
-                      )}
-                    </p>
-                    {ev.fechaCierre && (
-                      <p className="text-sm text-slate-500 mt-1">
-                        Cierra: {new Date(ev.fechaCierre).toLocaleString()}
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        )}
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold text-muted-foreground">
+            Tus eventos
+          </h2>
+
+          {eventos.length === 0 ? (
+            <EmptyState />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {eventos.map((ev) => (
+                <EventoCard key={ev.id} evento={ev} />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </main>
+  );
+}
+
+function EventoCard({ evento }: { evento: Evento }) {
+  return (
+    <Link
+      href={`/eventos/${evento.id}`}
+      className="group block p-6 rounded-2xl bg-card border border-border hover:border-gold/40 transition-all hover:-translate-y-0.5"
+    >
+      <div className="flex items-start justify-between gap-2 mb-4">
+        <Trophy className="w-5 h-5 text-gold/60 group-hover:text-gold transition-colors" />
+        {evento.activo && !evento.votacionCerrada ? (
+          <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
+            Votación abierta
+          </span>
+        ) : (
+          <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+            Cerrado
+          </span>
+        )}
+      </div>
+      <h3 className="font-semibold text-lg mb-1 group-hover:text-gold transition-colors">
+        {evento.nombre}
+      </h3>
+      <p className="text-xs text-muted-foreground font-mono">
+        /v/{evento.shortCode}
+      </p>
+      {evento.fechaCierre && (
+        <p className="text-xs text-muted-foreground mt-3 flex items-center gap-1.5">
+          <Calendar className="w-3 h-3" />
+          {new Date(evento.fechaCierre).toLocaleDateString()}
+        </p>
+      )}
+    </Link>
+  );
+}
+
+function EmptyState() {
+  return (
+    <div className="text-center py-20 rounded-2xl border border-dashed border-border bg-card/20">
+      <Trophy className="w-12 h-12 text-gold/30 mx-auto mb-4" />
+      <p className="text-muted-foreground mb-1">Sin eventos todavía</p>
+      <p className="text-sm text-muted-foreground/70">
+        Creá el primero para arrancar.
+      </p>
+    </div>
   );
 }

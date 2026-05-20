@@ -19,8 +19,11 @@ export const auth = {
   },
 };
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+// Todo el tráfico pasa por el mismo dominio (Vercel) y se proxea al backend.
+// El usuario nunca ve la URL real del backend.
+export const API_URL = "/api";
 
 export function googleLoginUrl(): string {
-  return `${API_URL}/oauth2/authorization/google`;
+  // El proxy de Next reescribe /oauth2/* al backend
+  return "/oauth2/authorization/google";
 }
