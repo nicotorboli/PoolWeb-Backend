@@ -14,8 +14,10 @@ import org.Poll.Dto.SlideResponse;
 import org.Poll.Model.OptionItem;
 import org.Poll.Security.SecurityUtils;
 import org.Poll.Services.EventoService;
+import org.Poll.Services.ImagenService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,9 +27,11 @@ import java.util.List;
 public class EventoController {
 
     private final EventoService eventoService;
+    private final ImagenService imagenService;
 
-    public EventoController(EventoService eventoService) {
+    public EventoController(EventoService eventoService, ImagenService imagenService) {
         this.eventoService = eventoService;
+        this.imagenService = imagenService;
     }
 
     @PostMapping
@@ -125,6 +129,38 @@ public class EventoController {
                 .map(SlideResponse::desdeSlide)
                 .toList();
     }
+
+    // Subida de imágenes (proxy por el backend → Cloudinary). Solo admin/co-admin.
+    @PostMapping("/{eventoId}/imagen")
+    public ImagenResponse subirImagenEvento(@PathVariable Long eventoId,
+                                            @RequestParam("file") MultipartFile file) {
+        Long adminId = SecurityUtils.getAdminId();
+        String url = imagenService.subir(file);
+        eventoService.actualizarImagenEvento(eventoId, url, adminId);
+        return new ImagenResponse(url);
+    }
+
+    @PostMapping("/{eventoId}/categorias/{pollId}/imagen")
+    public ImagenResponse subirImagenCategoria(@PathVariable Long eventoId,
+                                               @PathVariable Long pollId,
+                                               @RequestParam("file") MultipartFile file) {
+        Long adminId = SecurityUtils.getAdminId();
+        String url = imagenService.subir(file);
+        eventoService.actualizarImagenCategoria(pollId, url, adminId);
+        return new ImagenResponse(url);
+    }
+
+    @PostMapping("/{eventoId}/opciones/{opcionId}/imagen")
+    public ImagenResponse subirImagenOpcion(@PathVariable Long eventoId,
+                                            @PathVariable Long opcionId,
+                                            @RequestParam("file") MultipartFile file) {
+        Long adminId = SecurityUtils.getAdminId();
+        String url = imagenService.subir(file);
+        eventoService.actualizarImagenOpcion(opcionId, url, adminId);
+        return new ImagenResponse(url);
+    }
+
+    public record ImagenResponse(String imagenUrl) { }
 
     public record CrearEventoRequest(
             @NotBlank @Size(max = 100) String nombre,

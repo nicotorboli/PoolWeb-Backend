@@ -11,6 +11,7 @@ public class OptionItemResponse {
     private String cuerpo;
     private String accionGanadora;
     private Integer votosTotales;
+    private String imagenUrl;
 
     public OptionItemResponse() {}
 
@@ -20,6 +21,7 @@ public class OptionItemResponse {
         dto.setCuerpo(optionItem.getCuerpo());
         dto.setAccionGanadora(optionItem.getAccionGanadora());
         dto.setVotosTotales(optionItem.getVotosTotales());
+        dto.setImagenUrl(optionItem.getImagenUrl());
         return dto;
     }
 }

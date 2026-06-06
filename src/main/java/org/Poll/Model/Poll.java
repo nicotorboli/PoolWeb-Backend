@@ -25,6 +25,9 @@ public class Poll {
     @Column(name = "top_resultados", nullable = false)
     private Integer topResultados = 1;
 
+    @Column(name = "imagen_url", length = 500)
+    private String imagenUrl;
+
     @ManyToOne
     @JoinColumn(name = "evento_id")
     private Evento evento;

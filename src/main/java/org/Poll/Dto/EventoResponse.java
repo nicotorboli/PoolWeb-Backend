@@ -11,7 +11,8 @@ public record EventoResponse(
         LocalDateTime fechaCierre,
         Boolean activo,
         Boolean votacionCerrada,
-        String adminEmail
+        String adminEmail,
+        String imagenUrl
 ) {
     public static EventoResponse desdeModelo(Evento evento) {
         return new EventoResponse(
@@ -21,7 +22,8 @@ public record EventoResponse(
                 evento.getFechaCierre(),
                 evento.getActivo(),
                 evento.votacionCerrada(),
-                evento.getAdmin().getEmail()
+                evento.getAdmin().getEmail(),
+                evento.getImagenUrl()
         );
     }
 }

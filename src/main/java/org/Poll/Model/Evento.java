@@ -29,6 +29,9 @@ public class Evento {
     @Column(nullable = false)
     private Boolean activo = true;
 
+    @Column(name = "imagen_url", length = 500)
+    private String imagenUrl;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "admin_id")
     private AdminUsuario admin;

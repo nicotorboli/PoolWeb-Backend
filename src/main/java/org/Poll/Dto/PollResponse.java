@@ -14,6 +14,7 @@ public class PollResponse {
     private String title;
     private Boolean isActive;
     private Integer topResultados;
+    private String imagenUrl;
     private List<OptionItemResponse> options;
 
     public PollResponse() {}
@@ -29,6 +30,7 @@ public class PollResponse {
         dto.setTitle(poll.getTitle());
         dto.setIsActive(poll.getIsActive());
         dto.setTopResultados(poll.getTopResultados());
+        dto.setImagenUrl(poll.getImagenUrl());
         dto.setOptions(poll.getOptions().stream()
                 .map(o -> mapOption(o, exponerVotos))
                 .toList());

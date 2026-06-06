@@ -11,7 +11,8 @@ public record EventoPublicResponse(
         String nombre,
         String shortCode,
         LocalDateTime fechaCierre,
-        Boolean votacionCerrada
+        Boolean votacionCerrada,
+        String imagenUrl
 ) {
     public static EventoPublicResponse desdeModelo(Evento evento) {
         return new EventoPublicResponse(
@@ -19,7 +20,8 @@ public record EventoPublicResponse(
                 evento.getNombre(),
                 evento.getShortCode(),
                 evento.getFechaCierre(),
-                evento.votacionCerrada()
+                evento.votacionCerrada(),
+                evento.getImagenUrl()
         );
     }
 }

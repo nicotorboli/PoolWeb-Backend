@@ -24,6 +24,9 @@ public class OptionItem {
     @Column(name = "votos_totales")
     private Integer votosTotales = 0;
 
+    @Column(name = "imagen_url", length = 500)
+    private String imagenUrl;
+
     public OptionItem(String cuerpo, String materialAdicional, String accionGanadora) {
         this.cuerpo = cuerpo;
         this.materialAdicional = materialAdicional;

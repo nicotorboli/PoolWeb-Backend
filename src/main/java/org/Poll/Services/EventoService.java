@@ -130,6 +130,30 @@ public class EventoService {
         poll.setTopResultados(topResultados);
     }
 
+    public void actualizarImagenEvento(Long eventoId, String imagenUrl, Long adminId) {
+        Evento evento = getEventoOrThrow(eventoId);
+        validarAdmin(evento, adminId);
+        evento.setImagenUrl(imagenUrl);
+    }
+
+    public void actualizarImagenCategoria(Long pollId, String imagenUrl, Long adminId) {
+        Poll poll = pollRepository.findById(pollId)
+                .orElseThrow(() -> new NoSuchElementException("Categoría no encontrada."));
+        validarAdmin(poll.getEvento(), adminId);
+        poll.setImagenUrl(imagenUrl);
+    }
+
+    public void actualizarImagenOpcion(Long opcionId, String imagenUrl, Long adminId) {
+        Poll poll = pollRepository.findByOpcionId(opcionId)
+                .orElseThrow(() -> new NoSuchElementException("Opción con ID " + opcionId + " no encontrada."));
+        validarAdmin(poll.getEvento(), adminId);
+        OptionItem opcion = poll.getOptions().stream()
+                .filter(o -> o.getId().equals(opcionId))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchElementException("Opción con ID " + opcionId + " no encontrada."));
+        opcion.setImagenUrl(imagenUrl);
+    }
+
     private Evento getEventoOrThrow(Long eventoId) {
         return eventoRepository.findById(eventoId)
                 .orElseThrow(() -> new NoSuchElementException("Evento con ID " + eventoId + " no encontrado."));
