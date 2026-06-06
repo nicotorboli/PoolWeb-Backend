@@ -146,7 +146,16 @@ function EventoCard({ evento }: { evento: Evento }) {
       className="group block p-6 rounded-2xl bg-card border border-border hover:border-gold/40 transition-all hover:-translate-y-0.5"
     >
       <div className="flex items-start justify-between gap-2 mb-4">
-        <Trophy className="w-5 h-5 text-gold/60 group-hover:text-gold transition-colors" />
+        {evento.imagenUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={evento.imagenUrl}
+            alt=""
+            className="w-10 h-10 rounded-lg object-cover border border-border"
+          />
+        ) : (
+          <Trophy className="w-5 h-5 text-gold/60 group-hover:text-gold transition-colors" />
+        )}
         {evento.activo && !evento.votacionCerrada ? (
           <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
             Votación abierta

@@ -7,10 +7,10 @@ import { mensajeAmigable } from "@/lib/errors";
 import type { EventoPublic, OptionItem, Slide } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 
-async function resolverEventoId(idOrCode: string): Promise<number> {
-  if (/^\d+$/.test(idOrCode)) return Number(idOrCode);
+async function resolverEvento(idOrCode: string): Promise<{ id: number; logo: string | null }> {
+  if (/^\d+$/.test(idOrCode)) return { id: Number(idOrCode), logo: null };
   const ev: EventoPublic = await api.getEventoPorCodigo(idOrCode);
-  return ev.id;
+  return { id: ev.id, logo: ev.imagenUrl };
 }
 
 export default function PresentacionPage({
@@ -25,10 +25,14 @@ export default function PresentacionPage({
   const [error, setError] = useState<string | null>(null);
   const [actual, setActual] = useState(0);
   const [revelado, setRevelado] = useState(false);
+  const [logo, setLogo] = useState<string | null>(null);
 
   useEffect(() => {
-    resolverEventoId(id)
-      .then((eventoId) => api.presentacion(eventoId))
+    resolverEvento(id)
+      .then(({ id: eventoId, logo: eventoLogo }) => {
+        setLogo(eventoLogo);
+        return api.presentacion(eventoId);
+      })
       .then(setSlides)
       .catch((e) => setError(mensajeAmigable(e)))
       .finally(() => setLoading(false));
@@ -84,7 +88,12 @@ export default function PresentacionPage({
         {String(actual + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
       </div>
       <div className="absolute top-6 left-8 flex items-center gap-2 text-sm text-gold/60">
-        <Trophy className="w-4 h-4" />
+        {logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo} alt="" className="w-8 h-8 rounded-md object-cover border border-gold/20" />
+        ) : (
+          <Trophy className="w-4 h-4" />
+        )}
         <span className="uppercase tracking-widest text-xs">Awards</span>
       </div>
 

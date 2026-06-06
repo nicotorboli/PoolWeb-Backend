@@ -19,6 +19,7 @@ async function resolverEvento(idOrCode: string): Promise<EventoPublic> {
       shortCode: ev.shortCode,
       fechaCierre: ev.fechaCierre,
       votacionCerrada: ev.votacionCerrada,
+      imagenUrl: ev.imagenUrl,
     };
   }
   return api.getEventoPorCodigo(idOrCode);
@@ -95,7 +96,16 @@ export default function VotarPage({
     return (
       <main className="flex-1 flex items-center justify-center p-8">
         <div className="text-center max-w-md space-y-3">
-          <Trophy className="w-12 h-12 text-gold mx-auto" />
+          {evento.imagenUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={evento.imagenUrl}
+              alt={evento.nombre}
+              className="w-20 h-20 rounded-2xl object-cover mx-auto border border-border"
+            />
+          ) : (
+            <Trophy className="w-12 h-12 text-gold mx-auto" />
+          )}
           <h2 className="text-2xl font-bold">{evento.nombre}</h2>
           <p className="text-muted-foreground">
             La votación cerró. Esperá a la ceremonia 🎬
@@ -126,7 +136,16 @@ export default function VotarPage({
     <main className="flex-1 px-6 py-10">
       <div className="max-w-2xl mx-auto space-y-8 pb-32">
         <header className="text-center space-y-3">
-          <Trophy className="w-10 h-10 text-gold mx-auto" />
+          {evento?.imagenUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={evento.imagenUrl}
+              alt={evento.nombre}
+              className="w-24 h-24 rounded-2xl object-cover mx-auto border border-border"
+            />
+          ) : (
+            <Trophy className="w-10 h-10 text-gold mx-auto" />
+          )}
           <h1 className="text-4xl font-bold">{evento?.nombre}</h1>
           <p className="text-muted-foreground">
             Votá tu favorito en cada categoría.

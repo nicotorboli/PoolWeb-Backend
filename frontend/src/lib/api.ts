@@ -47,6 +47,37 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 }
 
+// Subida de archivos (multipart). No seteamos Content-Type a mano: el browser
+// agrega el boundary del multipart automáticamente al pasar un FormData.
+async function upload<T>(path: string, file: File): Promise<T> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const headers = new Headers();
+  const token = auth.getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { method: "POST", body: formData, headers });
+  } catch {
+    throw new ApiError(0, "Network error", "No te podemos conectar al servidor.");
+  }
+
+  if (res.status === 401) {
+    auth.clear();
+    throw new ApiError(401, "Unauthorized");
+  }
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const backendMsg = typeof body?.mensaje === "string" ? body.mensaje : "";
+    throw new ApiError(res.status, backendMsg || res.statusText, backendMsg);
+  }
+
+  return res.json();
+}
+
 export const api = {
   // Admin
   me: () => request<Admin>("/admin/me"),
@@ -70,6 +101,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ topResultados }),
     }),
+  subirLogoEvento: (eventoId: number, file: File) =>
+    upload<{ imagenUrl: string }>(`/eventos/${eventoId}/imagen`, file),
 
   // Públicos
   getEventoPorCodigo: (shortCode: string) =>

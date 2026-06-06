@@ -15,6 +15,7 @@ export interface Evento {
   activo: boolean;
   votacionCerrada: boolean;
   adminEmail: string;
+  imagenUrl: string | null;
 }
 
 // Vista pública del evento (sin email del admin)
@@ -24,6 +25,7 @@ export interface EventoPublic {
   shortCode: string;
   fechaCierre: string | null;
   votacionCerrada: boolean;
+  imagenUrl: string | null;
 }
 
 // Opciones públicas — sin votosTotales para evitar spoilers

@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SkeletonCategoria } from "@/components/skeleton";
+import { ImageUpload } from "@/components/image-upload";
 import {
   Dialog,
   DialogContent,
@@ -138,6 +139,13 @@ export default function EventoDetailPage({
     }
   }
 
+  async function subirLogo(file: File) {
+    const { imagenUrl } = await api.subirLogoEvento(eventoId, file);
+    setEvento((prev) => (prev ? { ...prev, imagenUrl } : prev));
+    invalidarCache(`evento:${eventoId}`);
+    invalidarCache(`eventos:mis`);
+  }
+
   async function cerrarVotacion() {
     if (!confirm("¿Cerrar la votación? No se podrá deshacer.")) return;
     try {
@@ -185,7 +193,15 @@ export default function EventoDetailPage({
         </button>
 
         <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div className="space-y-2">
+          <div className="flex items-start gap-4">
+            <ImageUpload
+              imagenUrl={evento?.imagenUrl}
+              onUpload={subirLogo}
+              label="Logo"
+              className="w-20 h-20 shrink-0"
+              aspect=""
+            />
+            <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Trophy className="w-4 h-4 text-gold" />
               {evento?.votacionCerrada ? (
@@ -204,6 +220,7 @@ export default function EventoDetailPage({
               )}
             </div>
             <h1 className="text-4xl font-bold">{evento?.nombre ?? "Evento"}</h1>
+            </div>
           </div>
           <div className="flex gap-2">
             {!evento?.votacionCerrada && (
