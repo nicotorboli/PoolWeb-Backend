@@ -19,7 +19,7 @@ public class HttpCookieOAuth2AuthorizationRequestRepository
         implements AuthorizationRequestRepository<OAuth2AuthorizationRequest> {
 
     private static final String COOKIE_NAME = "OAUTH2_AUTH_REQUEST";
-    private static final int COOKIE_MAX_AGE_SECONDS = 180;
+    private static final int COOKIE_MAX_AGE_SECONDS = 600;
 
     @Override
     public OAuth2AuthorizationRequest loadAuthorizationRequest(HttpServletRequest request) {
